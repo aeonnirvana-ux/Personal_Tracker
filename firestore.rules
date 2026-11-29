@@ -1,0 +1,258 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net: Default-deny all unmatched paths
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidDateStr(d) {
+      return d is string && d.size() == 10 && d.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    function parentUserExists(userId) {
+      return exists(/databases/$(database)/documents/users/$(userId));
+    }
+
+    // --- Entity Validation Blueprints ---
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'createdAt', 'updatedAt'])
+        && data.uid is string
+        && isValidId(data.uid)
+        && data.uid == request.auth.uid
+        && data.uid == userId
+        && data.displayName is string
+        && data.displayName.size() <= 120
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidDailyLog(data, userId, logId) {
+      return data.keys().hasAll([
+          'userId', 'date', 'proteinIntake', 'gymAttended', 'cardioCompleted',
+          'gymNotes', 'typingClass', 'typingNotes', 'impulseControl',
+          'sleepHours', 'bodyWeight', 'generalNotes', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId', 'date', 'proteinIntake', 'gymAttended', 'cardioCompleted',
+          'gymNotes', 'typingClass', 'typingNotes', 'impulseControl',
+          'sleepHours', 'bodyWeight', 'generalNotes', 'createdAt', 'updatedAt'
+        ])
+        && data.userId is string
+        && isValidId(data.userId)
+        && data.userId == request.auth.uid
+        && data.userId == userId
+        && isValidDateStr(data.date)
+        && data.date == logId
+        && data.proteinIntake is number
+        && data.proteinIntake >= 0
+        && data.proteinIntake <= 1000
+        && data.gymAttended is bool
+        && data.cardioCompleted is bool
+        && data.gymNotes is string
+        && data.gymNotes.size() <= 300
+        && data.typingClass is bool
+        && data.typingNotes is string
+        && data.typingNotes.size() <= 300
+        && data.impulseControl is bool
+        && data.sleepHours is number
+        && data.sleepHours >= 0
+        && data.sleepHours <= 24
+        && (data.bodyWeight == null || (data.bodyWeight is number && data.bodyWeight >= 20 && data.bodyWeight <= 350))
+        && data.generalNotes is string
+        && data.generalNotes.size() <= 500
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidBodyMeasurement(data, userId, measurementId) {
+      return data.keys().hasAll([
+          'userId', 'date', 'checkInNumber', 'bodyWeight', 'biceps', 'chest',
+          'shoulders', 'thighs', 'calves', 'neck', 'waist', 'notes',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId', 'date', 'checkInNumber', 'bodyWeight', 'biceps', 'chest',
+          'shoulders', 'thighs', 'calves', 'neck', 'waist', 'notes',
+          'createdAt', 'updatedAt'
+        ])
+        && data.userId is string
+        && isValidId(data.userId)
+        && data.userId == request.auth.uid
+        && data.userId == userId
+        && isValidDateStr(data.date)
+        && data.date == measurementId
+        && data.checkInNumber is int
+        && data.checkInNumber >= 1
+        && data.checkInNumber <= 10000
+        && data.bodyWeight is number
+        && data.bodyWeight >= 20
+        && data.bodyWeight <= 350
+        && data.biceps is number
+        && data.biceps >= 0
+        && data.biceps <= 120
+        && data.chest is number
+        && data.chest >= 0
+        && data.chest <= 120
+        && data.shoulders is number
+        && data.shoulders >= 0
+        && data.shoulders <= 120
+        && data.thighs is number
+        && data.thighs >= 0
+        && data.thighs <= 120
+        && data.calves is number
+        && data.calves >= 0
+        && data.calves <= 120
+        && data.neck is number
+        && data.neck >= 0
+        && data.neck <= 120
+        && data.waist is number
+        && data.waist >= 0
+        && data.waist <= 120
+        && data.notes is string
+        && data.notes.size() <= 500
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // --- Collection: /users/{userId} ---
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId)
+        && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isOwner(userId)
+        && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action: Update display name
+          incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'updatedAt'])
+        );
+
+      allow delete: if false;
+
+      // --- Subcollection: /users/{userId}/dailyLogs/{logId} ---
+      match /dailyLogs/{logId} {
+        allow get: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(logId)
+          && (resource == null || existing().userId == request.auth.uid);
+
+        allow list: if isOwner(userId)
+          && existing().userId == request.auth.uid;
+
+        allow create: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(logId)
+          && isValidDailyLog(incoming(), userId, logId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && parentUserExists(userId);
+
+        allow update: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(logId)
+          && isValidDailyLog(incoming(), userId, logId)
+          && existing().userId == request.auth.uid
+          && incoming().userId == existing().userId
+          && incoming().date == existing().date
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            // Action: Edit daily log metrics and notes
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'proteinIntake', 'gymAttended', 'cardioCompleted', 'gymNotes',
+              'typingClass', 'typingNotes', 'impulseControl', 'sleepHours',
+              'bodyWeight', 'generalNotes', 'updatedAt'
+            ])
+          )
+          && parentUserExists(userId);
+
+        allow delete: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(logId)
+          && existing().userId == request.auth.uid
+          && parentUserExists(userId);
+      }
+
+      // --- Subcollection: /users/{userId}/bodyMeasurements/{measurementId} ---
+      match /bodyMeasurements/{measurementId} {
+        allow get: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(measurementId)
+          && (resource == null || existing().userId == request.auth.uid);
+
+        allow list: if isOwner(userId)
+          && existing().userId == request.auth.uid;
+
+        allow create: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(measurementId)
+          && isValidBodyMeasurement(incoming(), userId, measurementId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && parentUserExists(userId);
+
+        allow update: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(measurementId)
+          && isValidBodyMeasurement(incoming(), userId, measurementId)
+          && existing().userId == request.auth.uid
+          && incoming().userId == existing().userId
+          && incoming().date == existing().date
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            // Action: Edit bi-weekly measurement values and notes
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'checkInNumber', 'bodyWeight', 'biceps', 'chest', 'shoulders',
+              'thighs', 'calves', 'neck', 'waist', 'notes', 'updatedAt'
+            ])
+          )
+          && parentUserExists(userId);
+
+        allow delete: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(measurementId)
+          && existing().userId == request.auth.uid
+          && parentUserExists(userId);
+      }
+    }
+  }
+}

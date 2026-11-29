@@ -1,0 +1,6 @@
+{
+  "name": "Daily Habit & Fitness Tracker",
+  "description": "Executive dark green and white Daily Habit & Fitness Tracker with Gemini natural-language logging, live target analytics, interactive charts, bi-weekly body measurements, CSV export, and Google Sign-In cloud sync.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

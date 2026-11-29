@@ -1,0 +1,225 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user account anchor for a signed-in tracker user.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID matching the document ID.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "User display name from Google profile.",
+          "maxLength": 120
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the profile was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the profile was last updated."
+        }
+      },
+      "required": ["uid", "displayName", "createdAt", "updatedAt"]
+    },
+    "DailyLog": {
+      "title": "DailyLog",
+      "description": "Single day habit, nutrition, workout, sleep, and body weight record.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "date": {
+          "type": "string",
+          "format": "date",
+          "description": "Log date in YYYY-MM-DD format.",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "proteinIntake": {
+          "type": "number",
+          "description": "Total protein consumed in grams."
+        },
+        "gymAttended": {
+          "type": "boolean",
+          "description": "Whether weightlifting or gym session was completed."
+        },
+        "cardioCompleted": {
+          "type": "boolean",
+          "description": "Whether 20-30m treadmill cardio was completed."
+        },
+        "gymNotes": {
+          "type": "string",
+          "description": "Workout split, exercises, or rest day notes.",
+          "maxLength": 300
+        },
+        "typingClass": {
+          "type": "boolean",
+          "description": "Whether typing class was attended (Mon-Sat target)."
+        },
+        "typingNotes": {
+          "type": "string",
+          "description": "Recorded WPM, accuracy, or drill notes.",
+          "maxLength": 300
+        },
+        "impulseControl": {
+          "type": "boolean",
+          "description": "Whether daily impulse control habit was maintained."
+        },
+        "sleepHours": {
+          "type": "number",
+          "description": "Total hours of sleep previous night."
+        },
+        "bodyWeight": {
+          "type": "number",
+          "description": "Optional body weight in kilograms (nullable when not weighed)."
+        },
+        "generalNotes": {
+          "type": "string",
+          "description": "Other habits, reflections, or general daily notes.",
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the daily log was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the daily log was last updated."
+        }
+      },
+      "required": [
+        "userId",
+        "date",
+        "proteinIntake",
+        "gymAttended",
+        "cardioCompleted",
+        "gymNotes",
+        "typingClass",
+        "typingNotes",
+        "impulseControl",
+        "sleepHours",
+        "bodyWeight",
+        "generalNotes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "BodyMeasurement": {
+      "title": "BodyMeasurement",
+      "description": "Bi-weekly anthropometric body circumference and weight check-in.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "date": {
+          "type": "string",
+          "format": "date",
+          "description": "Measurement date in YYYY-MM-DD format.",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "checkInNumber": {
+          "type": "integer",
+          "description": "Sequential bi-weekly check-in number starting at 1."
+        },
+        "bodyWeight": {
+          "type": "number",
+          "description": "Morning body weight in kilograms."
+        },
+        "biceps": {
+          "type": "number",
+          "description": "Flexed biceps circumference in inches."
+        },
+        "chest": {
+          "type": "number",
+          "description": "Chest circumference across nipples in inches."
+        },
+        "shoulders": {
+          "type": "number",
+          "description": "Widest shoulder circumference across deltoids in inches."
+        },
+        "thighs": {
+          "type": "number",
+          "description": "Mid-thigh circumference (quads/hamstring) in inches."
+        },
+        "calves": {
+          "type": "number",
+          "description": "Widest calf circumference in inches."
+        },
+        "neck": {
+          "type": "number",
+          "description": "Mid-neck circumference below Adam's apple in inches."
+        },
+        "waist": {
+          "type": "number",
+          "description": "Waist circumference measured at navel in inches."
+        },
+        "notes": {
+          "type": "string",
+          "description": "Physique progress notes and reflections.",
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the check-in was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the check-in was last updated."
+        }
+      },
+      "required": [
+        "userId",
+        "date",
+        "checkInNumber",
+        "bodyWeight",
+        "biceps",
+        "chest",
+        "shoulders",
+        "thighs",
+        "calves",
+        "neck",
+        "waist",
+        "notes",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private root document for each authenticated user."
+    },
+    "/users/{userId}/dailyLogs/{logId}": {
+      "schema": { "$ref": "#/entities/DailyLog" },
+      "description": "Per-user daily habit, nutrition, workout, sleep, and weight logs keyed by YYYY-MM-DD."
+    },
+    "/users/{userId}/bodyMeasurements/{measurementId}": {
+      "schema": { "$ref": "#/entities/BodyMeasurement" },
+      "description": "Per-user bi-weekly body circumference and weight check-in records keyed by YYYY-MM-DD."
+    }
+  }
+}
