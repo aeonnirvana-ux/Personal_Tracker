@@ -21,20 +21,18 @@ interface BodyPartConfig {
   key: BodyPartKey;
   label: string;
   side: 'left' | 'right';
-  /** Percentage vertical position on the 520px desktop stage */
+  /** Vertical percentage on the 920x530 desktop stage */
   badgeTopPct: number;
-  /** Pointer line from body anchor to badge anchor in 840x520 SVG space */
+  /** Pointer line from silhouette wrap to side callout card */
   bodyPoint: { x: number; y: number };
   elbowPoint: { x: number; y: number };
   badgePoint: { x: number; y: number };
-  /** Curved circumferential back (dashed) & front (solid arrowed) paths */
+  /** 3D curved circumferential wrap (back dashed arc + front arrowed arc) */
   backArcPath: string;
   frontArcPath: string;
-  /** Hitbox center & radii for generous hover/tap target on the SVG */
+  /** Generous interactive hitbox on the SVG */
   hitCenter: { x: number; y: number; rx: number; ry: number };
-  /** Anatomical placement hint shown in the footer inspector */
   siteHint: string;
-  /** Whether decrease is generally favorable (true for waist) */
   preferDecrease?: boolean;
 }
 
@@ -43,39 +41,39 @@ const BODY_PARTS: BodyPartConfig[] = [
     key: 'neck',
     label: 'Neck',
     side: 'left',
-    badgeTopPct: 17.5,
-    bodyPoint: { x: 400, y: 105 },
-    elbowPoint: { x: 318, y: 91 },
-    badgePoint: { x: 238, y: 91 },
-    backArcPath: 'M 402 104 Q 420 97 438 104',
-    frontArcPath: 'M 402 104 Q 420 113 438 104',
-    hitCenter: { x: 420, y: 105, rx: 28, ry: 14 },
+    badgeTopPct: 10.0,
+    bodyPoint: { x: 441, y: 97 },
+    elbowPoint: { x: 382, y: 53 },
+    badgePoint: { x: 224, y: 53 },
+    backArcPath: 'M 441 96 Q 460 88 479 96',
+    frontArcPath: 'M 441 96 Q 460 107 479 96',
+    hitCenter: { x: 460, y: 97, rx: 28, ry: 15 },
     siteHint: "Mid-neck circumference measured just below Adam's apple.",
   },
   {
-    key: 'chest',
-    label: 'Chest',
+    key: 'biceps',
+    label: 'Biceps',
     side: 'left',
-    badgeTopPct: 37.0,
-    bodyPoint: { x: 350, y: 192 },
-    elbowPoint: { x: 292, y: 192 },
-    badgePoint: { x: 238, y: 192 },
-    backArcPath: 'M 351 190 Q 420 176 489 190',
-    frontArcPath: 'M 351 190 Q 420 207 489 190',
-    hitCenter: { x: 420, y: 192, rx: 72, ry: 18 },
-    siteHint: 'Measured level across the fullest part of the chest.',
+    badgeTopPct: 38.0,
+    bodyPoint: { x: 348, y: 173 },
+    elbowPoint: { x: 300, y: 201 },
+    badgePoint: { x: 224, y: 201 },
+    backArcPath: 'M 348 124 Q 361 148 348 172',
+    frontArcPath: 'M 348 124 Q 334 148 348 172',
+    hitCenter: { x: 348, y: 148, rx: 24, ry: 28 },
+    siteHint: 'Peak circumference around the flexed biceps.',
   },
   {
     key: 'waist',
     label: 'Waist',
     side: 'left',
-    badgeTopPct: 56.5,
-    bodyPoint: { x: 367, y: 270 },
-    elbowPoint: { x: 300, y: 294 },
-    badgePoint: { x: 238, y: 294 },
-    backArcPath: 'M 368 269 Q 420 257 472 269',
-    frontArcPath: 'M 368 269 Q 420 283 472 269',
-    hitCenter: { x: 420, y: 270, rx: 56, ry: 16 },
+    badgeTopPct: 60.0,
+    bodyPoint: { x: 407, y: 268 },
+    elbowPoint: { x: 316, y: 318 },
+    badgePoint: { x: 224, y: 318 },
+    backArcPath: 'M 408 267 Q 460 254 512 267',
+    frontArcPath: 'M 408 267 Q 460 282 512 267',
+    hitCenter: { x: 460, y: 268, rx: 58, ry: 18 },
     siteHint: 'Measured horizontally at the navel, relaxed and fasted.',
     preferDecrease: true,
   },
@@ -83,52 +81,52 @@ const BODY_PARTS: BodyPartConfig[] = [
     key: 'thighs',
     label: 'Thighs',
     side: 'left',
-    badgeTopPct: 76.0,
-    bodyPoint: { x: 352, y: 360 },
-    elbowPoint: { x: 294, y: 395 },
-    badgePoint: { x: 238, y: 395 },
-    backArcPath: 'M 353 358 Q 379 349 406 358',
-    frontArcPath: 'M 353 358 Q 379 370 406 358',
-    hitCenter: { x: 379, y: 360, rx: 32, ry: 16 },
+    badgeTopPct: 82.0,
+    bodyPoint: { x: 391, y: 360 },
+    elbowPoint: { x: 308, y: 435 },
+    badgePoint: { x: 224, y: 435 },
+    backArcPath: 'M 392 359 Q 422 348 453 359',
+    frontArcPath: 'M 392 359 Q 422 372 453 359',
+    hitCenter: { x: 422, y: 360, rx: 35, ry: 18 },
     siteHint: 'Mid-thigh circumference across quadriceps and hamstrings.',
   },
   {
     key: 'shoulders',
     label: 'Shoulders',
     side: 'right',
-    badgeTopPct: 24.5,
-    bodyPoint: { x: 514, y: 148 },
-    elbowPoint: { x: 560, y: 127 },
-    badgePoint: { x: 602, y: 127 },
-    backArcPath: 'M 326 148 Q 420 131 514 148',
-    frontArcPath: 'M 326 148 Q 420 166 514 148',
-    hitCenter: { x: 420, y: 148, rx: 98, ry: 18 },
-    siteHint: 'Widest circumference wrapping around both deltoids.',
+    badgeTopPct: 10.0,
+    bodyPoint: { x: 534, y: 129 },
+    elbowPoint: { x: 554, y: 53 },
+    badgePoint: { x: 696, y: 53 },
+    backArcPath: 'M 374 136 Q 460 118 546 136',
+    frontArcPath: 'M 374 136 Q 460 155 546 136',
+    hitCenter: { x: 460, y: 136, rx: 92, ry: 16 },
+    siteHint: 'Widest circumference wrapping across both deltoids.',
   },
   {
-    key: 'biceps',
-    label: 'Biceps',
+    key: 'chest',
+    label: 'Chest',
     side: 'right',
-    badgeTopPct: 46.5,
-    bodyPoint: { x: 525, y: 218 },
-    elbowPoint: { x: 562, y: 242 },
-    badgePoint: { x: 602, y: 242 },
-    backArcPath: 'M 493 213 Q 511 206 524 218',
-    frontArcPath: 'M 493 213 Q 507 227 524 218',
-    hitCenter: { x: 509, y: 217, rx: 22, ry: 15 },
-    siteHint: 'Peak circumference around the flexed biceps.',
+    badgeTopPct: 44.0,
+    bodyPoint: { x: 536, y: 184 },
+    elbowPoint: { x: 616, y: 233 },
+    badgePoint: { x: 696, y: 233 },
+    backArcPath: 'M 384 183 Q 460 168 536 183',
+    frontArcPath: 'M 384 183 Q 460 201 536 183',
+    hitCenter: { x: 460, y: 184, rx: 78, ry: 18 },
+    siteHint: 'Measured level across the fullest part of the chest.',
   },
   {
     key: 'calves',
     label: 'Calves',
     side: 'right',
-    badgeTopPct: 83.5,
-    bodyPoint: { x: 486, y: 446 },
-    elbowPoint: { x: 544, y: 434 },
-    badgePoint: { x: 602, y: 434 },
-    backArcPath: 'M 449 446 Q 467 438 485 446',
-    frontArcPath: 'M 449 446 Q 467 456 485 446',
-    hitCenter: { x: 467, y: 446, rx: 24, ry: 14 },
+    badgeTopPct: 82.0,
+    bodyPoint: { x: 519, y: 446 },
+    elbowPoint: { x: 606, y: 435 },
+    badgePoint: { x: 696, y: 435 },
+    backArcPath: 'M 477 446 Q 498 437 519 446',
+    frontArcPath: 'M 477 446 Q 498 457 519 446',
+    hitCenter: { x: 498, y: 446, rx: 26, ry: 16 },
     siteHint: 'Widest circumference around the standing gastrocnemius.',
   },
 ];
@@ -153,6 +151,205 @@ function getDeltaColorClass(delta: number | null, preferDecrease?: boolean): str
   const favorable = preferDecrease ? delta < 0 : delta > 0;
   return favorable ? 'text-[#15804A]' : 'text-amber-700';
 }
+
+/**
+ * Half-body sculptural double-biceps path & anatomical muscle linework (viewer's left, x <= 460).
+ * Mirrored symmetrically across x = 460 so both sides are razor-sharp and balanced.
+ */
+const MuscularHalfSilhouette: React.FC = () => (
+  <g>
+    {/* Base frosted silhouette fill for left half */}
+    <path
+      d="M 460 90
+         C 451 90, 444 82, 439 68
+         C 442 84, 441 98, 434 106
+         C 424 114, 404 112, 384 121
+         C 374 125, 368 128, 362 126
+         C 352 122, 336 122, 326 131
+         C 322 114, 323 99, 328 89
+         C 336 92, 350 92, 354 83
+         C 356 75, 348 67, 333 67
+         C 316 67, 304 74, 297 89
+         C 289 107, 280 132, 283 151
+         C 286 167, 314 176, 344 173
+         C 357 172, 368 166, 375 162
+         C 378 179, 388 197, 398 214
+         C 406 229, 410 247, 408 266
+         C 406 283, 396 301, 393 326
+         C 390 352, 393 379, 404 401
+         C 406 413, 401 428, 401 446
+         C 401 469, 410 492, 421 516
+         C 424 494, 439 469, 441 446
+         C 442 430, 436 416, 439 401
+         C 449 380, 456 352, 460 322
+         Z"
+      fill="url(#bodySculptFill)"
+    />
+
+    {/* Bold sculptural outer ink & muscular shadow framing (inspired by graphic athletic vector art) */}
+    <path
+      d="M 460 93
+         C 449 93, 442 84, 438 66
+         C 443 82, 446 95, 437 107
+         C 429 116, 410 113, 388 120
+         C 377 124, 370 128, 365 133
+         C 365 128, 361 124, 349 123
+         C 338 122, 330 126, 326 132
+         C 324 120, 324 103, 330 91
+         C 337 94, 352 94, 356 84
+         C 358 75, 349 66, 332 66
+         C 314 66, 302 74, 295 90
+         C 286 109, 277 135, 281 153
+         C 285 170, 315 181, 347 177
+         C 359 175, 367 169, 373 166
+         C 376 184, 386 203, 396 221
+         C 404 236, 407 254, 405 272
+         C 402 290, 392 308, 390 334
+         C 388 359, 392 384, 402 405
+         C 404 416, 398 430, 398 448
+         C 399 472, 408 494, 421 518
+         C 417 494, 407 472, 407 449
+         C 407 433, 414 420, 413 406
+         C 403 386, 398 362, 400 337
+         C 402 315, 412 299, 414 282
+         C 416 263, 414 242, 405 224
+         C 396 205, 386 188, 382 169
+         C 377 162, 369 162, 361 165
+         C 344 172, 318 172, 299 162
+         C 289 157, 286 149, 288 136
+         C 290 120, 297 101, 304 88
+         C 310 77, 320 71, 333 71
+         C 345 71, 352 76, 350 83
+         C 348 89, 337 89, 329 85
+         C 325 83, 321 89, 319 98
+         C 316 111, 318 128, 322 140
+         C 329 131, 338 127, 349 128
+         C 358 129, 364 133, 368 140
+         C 371 132, 378 127, 389 124
+         C 407 119, 424 123, 439 116
+         C 444 109, 447 99, 446 88
+         C 451 94, 456 97, 460 97 Z"
+      fill="#1b4d3e"
+    />
+
+    {/* Fist knuckle & finger line accents */}
+    <g stroke="#1b4d3e" strokeWidth="1.5" strokeLinecap="round" fill="none" opacity="0.85">
+      <path d="M 326 74 C 327 79, 328 83, 330 86" />
+      <path d="M 334 74 C 335 79, 336 84, 338 87" />
+      <path d="M 342 75 C 343 80, 343 84, 344 87" />
+      {/* Forearm tendon highlight */}
+      <path d="M 312 103 C 308 118, 307 132, 311 143" strokeWidth="1.8" opacity="0.6" />
+    </g>
+
+    {/* Flexed Bicep peak & lower bicep separation shadow */}
+    <path
+      d="M 322 149 C 334 155, 350 155, 366 147 C 354 159, 336 161, 322 149 Z"
+      fill="#1b4d3e"
+      opacity="0.85"
+    />
+
+    {/* Neck clavicle / sternocleidomastoid sculptural accents */}
+    <path
+      d="M 443 96 C 446 105, 450 112, 456 116 C 449 114, 444 108, 440 101 Z"
+      fill="#1b4d3e"
+      opacity="0.72"
+    />
+    <path
+      d="M 455 117 Q 460 120 465 117"
+      fill="none"
+      stroke="#1b4d3e"
+      strokeWidth="1.5"
+      strokeLinecap="round"
+      opacity="0.7"
+    />
+
+    {/* Sculpted Pectoral sweep (strong athletic chest curve) */}
+    <path
+      d="M 374 154
+         C 386 173, 405 186, 429 185
+         C 444 184, 453 176, 458 164
+         C 455 181, 444 192, 427 193
+         C 404 194, 384 181, 374 154 Z"
+      fill="#1b4d3e"
+      opacity="0.92"
+    />
+
+    {/* Lateral Serratus / Oblique V-taper strokes */}
+    <path
+      d="M 387 188 C 397 196, 406 206, 412 218 C 403 211, 394 202, 387 188 Z"
+      fill="#1b4d3e"
+      opacity="0.72"
+    />
+    <path
+      d="M 397 210 C 405 218, 411 228, 415 240 C 407 232, 401 222, 397 210 Z"
+      fill="#1b4d3e"
+      opacity="0.62"
+    />
+
+    {/* Sculpted 6-Pack Abdominals (left column) */}
+    <g fill="#1b4d3e" opacity="0.78">
+      {/* Upper ab */}
+      <path d="M 426 200 C 435 196, 448 197, 456 203 C 455 212, 455 218, 455 223 C 446 225, 434 225, 426 221 C 423 214, 423 206, 426 200 Z" fill="none" stroke="#1b4d3e" strokeWidth="2.1" />
+      {/* Middle ab */}
+      <path d="M 427 228 C 436 225, 447 226, 455 230 C 455 239, 455 245, 455 250 C 446 253, 435 252, 428 248 C 425 242, 425 234, 427 228 Z" fill="none" stroke="#1b4d3e" strokeWidth="2.1" />
+      {/* Lower ab / oblique edge */}
+      <path d="M 429 256 C 437 254, 447 255, 455 259 C 456 267, 456 274, 454 280 C 446 282, 436 279, 430 272 C 427 266, 427 261, 429 256 Z" fill="none" stroke="#1b4d3e" strokeWidth="1.9" />
+    </g>
+
+    {/* Sculptural Athletic Brief / Hip V-Cut (frames waist & upper quads cleanly) */}
+    <path
+      d="M 412 271
+         C 424 282, 442 287, 460 287
+         L 460 325
+         C 448 313, 438 302, 424 295
+         C 415 291, 409 294, 404 303
+         C 406 290, 409 280, 412 271 Z"
+      fill="#1b4d3e"
+      opacity="0.92"
+    />
+
+    {/* Muscular Quadriceps (outer vastus sweep, rectus femoris, teardrop) */}
+    <path
+      d="M 407 314
+         C 401 334, 401 358, 410 378
+         C 414 387, 419 393, 424 397
+         C 414 393, 407 385, 402 372
+         C 396 353, 398 331, 407 314 Z"
+      fill="#1b4d3e"
+      opacity="0.72"
+    />
+    <path
+      d="M 436 306
+         C 440 326, 440 347, 434 366
+         C 433 347, 433 328, 431 310 Z"
+      fill="#1b4d3e"
+      opacity="0.65"
+    />
+    {/* Inner thigh / adductor contour down to inner knee & calf */}
+    <path
+      d="M 460 322
+         C 457 352, 449 380, 440 403
+         C 437 416, 444 431, 443 449
+         C 441 473, 429 496, 427 517
+         C 427 497, 434 474, 436 450
+         C 436 434, 430 421, 432 407
+         C 439 385, 450 356, 454 323 Z"
+      fill="#1b4d3e"
+    />
+
+    {/* Knee & Gastrocnemius Calf Definition */}
+    <path
+      d="M 412 406 C 419 411, 427 411, 433 405 C 427 414, 418 415, 412 406 Z"
+      fill="#1b4d3e"
+      opacity="0.65"
+    />
+    <path
+      d="M 426 426 C 433 437, 434 453, 428 469 C 430 454, 428 439, 423 429 Z"
+      fill="#1b4d3e"
+      opacity="0.65"
+    />
+  </g>
+);
 
 export const BodyMeasurementDiagram: React.FC<BodyMeasurementDiagramProps> = ({
   measurements,
@@ -217,7 +414,7 @@ export const BodyMeasurementDiagram: React.FC<BodyMeasurementDiagramProps> = ({
         } ${
           isActive
             ? 'bg-[#1b4d3e] border-[#1b4d3e] text-white shadow-lg shadow-[#1b4d3e]/20'
-            : 'bg-white/88 hover:bg-white border-[#CBE0D4] text-[#0E1F18] shadow-xs'
+            : 'bg-white/90 hover:bg-white border-[#CBE0D4] text-[#0E1F18] shadow-xs'
         } ${isDimmed ? 'opacity-65' : 'opacity-100'}`}
       >
         <div className="flex items-baseline justify-between gap-2">
@@ -261,30 +458,29 @@ export const BodyMeasurementDiagram: React.FC<BodyMeasurementDiagramProps> = ({
     );
   };
 
-  /**
-   * Renders the minimalist muscular forward-facing silhouette + 7 circumferential wrap arrows.
-   * `showPointers` draws the left/right leader lines to desktop side callouts.
-   */
   const renderSilhouetteSvg = (showPointers: boolean) => (
     <svg
-      viewBox={showPointers ? '0 0 840 520' : '270 12 300 506'}
-      className={showPointers ? 'w-full h-auto block select-none' : 'w-full max-w-[260px] mx-auto h-auto block select-none'}
+      viewBox={showPointers ? '0 0 920 530' : '262 50 396 476'}
+      className={
+        showPointers
+          ? 'w-full h-auto block select-none'
+          : 'w-full max-w-[320px] mx-auto h-auto block select-none'
+      }
       role="img"
-      aria-label="Interactive visual body measurement silhouette highlighting neck, shoulders, chest, biceps, waist, thighs, and calves"
+      aria-label="Interactive double-biceps visual body measurement silhouette highlighting neck, shoulders, chest, biceps, waist, thighs, and calves"
     >
       <defs>
-        <linearGradient id="bodySilhouetteFill" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#DCECE3" stopOpacity="0.92" />
-          <stop offset="52%" stopColor="#CEE4D7" stopOpacity="0.88" />
-          <stop offset="100%" stopColor="#DCECE3" stopOpacity="0.84" />
+        <linearGradient id="bodySculptFill" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.96" />
+          <stop offset="55%" stopColor="#EEF6F1" stopOpacity="0.94" />
+          <stop offset="100%" stopColor="#E1EFE7" stopOpacity="0.92" />
         </linearGradient>
 
-        <radialGradient id="bodyBackdropHalo" cx="50%" cy="46%" r="48%">
-          <stop offset="0%" stopColor="#1b4d3e" stopOpacity="0.09" />
+        <radialGradient id="bodyBackdropHalo" cx="50%" cy="48%" r="46%">
+          <stop offset="0%" stopColor="#1b4d3e" stopOpacity="0.10" />
           <stop offset="100%" stopColor="#1b4d3e" stopOpacity="0" />
         </radialGradient>
 
-        {/* Compact arrowheads for circumferential arrows (default & active) */}
         <marker
           id="wrapArrowDefault"
           viewBox="0 0 8 8"
@@ -294,7 +490,7 @@ export const BodyMeasurementDiagram: React.FC<BodyMeasurementDiagramProps> = ({
           markerHeight="5.5"
           orient="auto-start-reverse"
         >
-          <path d="M 1 1.4 L 6.8 4 L 1 6.6 z" fill="#1b4d3e" />
+          <path d="M 1 1.3 L 6.8 4 L 1 6.7 z" fill="#1b4d3e" />
         </marker>
         <marker
           id="wrapArrowActive"
@@ -305,26 +501,14 @@ export const BodyMeasurementDiagram: React.FC<BodyMeasurementDiagramProps> = ({
           markerHeight="6.5"
           orient="auto-start-reverse"
         >
-          <path d="M 1 1.2 L 7 4 L 1 6.8 z" fill="#0F7A54" />
+          <path d="M 1 1.1 L 7 4 L 1 6.9 z" fill="#0F8259" />
         </marker>
       </defs>
 
-      {/* Subtle architectural halo behind the silhouette */}
-      <ellipse cx="420" cy="262" rx="145" ry="225" fill="url(#bodyBackdropHalo)" />
+      {/* Soft luminous emerald halo behind the double-biceps physique */}
+      <ellipse cx="460" cy="268" rx="185" ry="220" fill="url(#bodyBackdropHalo)" />
 
-      {/* Center vertical posture guide */}
-      <line
-        x1="420"
-        y1="26"
-        x2="420"
-        y2="508"
-        stroke="#1b4d3e"
-        strokeOpacity="0.09"
-        strokeWidth="1"
-        strokeDasharray="3 5"
-      />
-
-      {/* BACK ARCS (rendered behind silhouette for authentic 3D wrap feel) */}
+      {/* BACK ARCS (rendered behind silhouette for authentic 3D wraparound depth) */}
       {BODY_PARTS.map((part) => {
         const isActive = activePart === part.key;
         const isDimmed = activePart !== null && !isActive;
@@ -333,118 +517,26 @@ export const BodyMeasurementDiagram: React.FC<BodyMeasurementDiagramProps> = ({
             key={`${part.key}-back`}
             d={part.backArcPath}
             fill="none"
-            stroke={isActive ? '#0F7A54' : '#1b4d3e'}
-            strokeWidth={isActive ? 2.2 : 1.4}
+            stroke={isActive ? '#0F8259' : '#1b4d3e'}
+            strokeWidth={isActive ? 2.4 : 1.5}
             strokeDasharray="3 3"
-            strokeOpacity={isActive ? 0.85 : isDimmed ? 0.16 : 0.38}
+            strokeOpacity={isActive ? 0.9 : isDimmed ? 0.16 : 0.42}
             className="transition-all duration-200"
           />
         );
       })}
 
-      {/* MINIMALIST MUSCULAR ATHLETIC SILHOUETTE (Forward-facing, centered at x=420) */}
+      {/* SYMMETRICALLY MIRRORED SCULPTURAL DOUBLE-BICEPS SILHOUETTE */}
       <g>
-        {/* Head */}
-        <path
-          d="M 420 26
-             C 437 26, 444 40, 443 56
-             C 443 68, 439 78, 432 85
-             C 427 90, 424 92, 420 92
-             C 416 92, 413 90, 408 85
-             C 401 78, 397 68, 397 56
-             C 396 40, 403 26, 420 26 Z"
-          fill="url(#bodySilhouetteFill)"
-          stroke="#1b4d3e"
-          strokeWidth="1.7"
-          strokeLinejoin="round"
-        />
-
-        {/* Neck, Shoulders, Muscular Arms, V-Taper Torso, Quads & Calves */}
-        <path
-          d="M 406 86
-             L 405 108
-             C 404 118, 382 122, 358 131
-             C 339 138, 329 149, 327 166
-             C 325 182, 322 199, 317 216
-             C 312 232, 310 245, 306 258
-             C 300 278, 294 297, 289 315
-             C 286 324, 287 334, 293 336
-             C 299 337, 303 329, 306 320
-             C 313 301, 321 281, 328 263
-             C 334 248, 341 232, 348 214
-             C 351 205, 353 197, 354 191
-             C 356 208, 359 224, 363 238
-             C 367 253, 370 266, 369 278
-             C 368 292, 361 304, 358 320
-             C 354 339, 353 358, 356 378
-             C 358 393, 363 404, 363 416
-             C 362 429, 355 442, 356 456
-             C 357 471, 364 484, 366 497
-             C 363 503, 354 507, 358 511
-             C 365 513, 381 512, 388 509
-             C 391 507, 389 501, 387 495
-             C 387 481, 393 465, 394 449
-             C 395 435, 392 422, 393 411
-             C 395 398, 403 383, 407 363
-             C 411 344, 415 327, 420 321
-             C 425 327, 429 344, 433 363
-             C 437 383, 445 398, 447 411
-             C 448 422, 445 435, 446 449
-             C 447 465, 453 481, 453 495
-             C 451 501, 449 507, 452 509
-             C 459 512, 475 513, 482 511
-             C 486 507, 477 503, 474 497
-             C 476 484, 483 471, 484 456
-             C 485 442, 478 429, 477 416
-             C 477 404, 482 393, 484 378
-             C 487 358, 486 339, 482 320
-             C 479 304, 472 292, 471 278
-             C 470 266, 473 253, 477 238
-             C 481 224, 484 208, 486 191
-             C 487 197, 489 205, 492 214
-             C 499 232, 506 248, 512 263
-             C 519 281, 527 301, 534 320
-             C 537 329, 541 337, 547 336
-             C 553 334, 554 324, 551 315
-             C 546 297, 540 278, 534 258
-             C 530 245, 528 232, 523 216
-             C 518 199, 515 182, 513 166
-             C 511 149, 501 138, 482 131
-             C 458 122, 436 118, 435 108
-             L 434 86 Z"
-          fill="url(#bodySilhouetteFill)"
-          stroke="#1b4d3e"
-          strokeWidth="1.75"
-          strokeLinejoin="round"
-        />
-
-        {/* Minimalist anatomical contour accents (collarbones, pecs, core, quads) */}
-        <g
-          fill="none"
-          stroke="#1b4d3e"
-          strokeOpacity="0.24"
-          strokeWidth="1.2"
-          strokeLinecap="round"
-        >
-          {/* Clavicles */}
-          <path d="M 380 138 Q 402 142 416 146" />
-          <path d="M 460 138 Q 438 142 424 146" />
-          {/* Pectorals */}
-          <path d="M 366 198 Q 391 206 416 196" />
-          <path d="M 474 198 Q 449 206 424 196" />
-          {/* Core / Linea Alba & Abs */}
-          <path d="M 420 198 L 420 276" strokeOpacity="0.16" />
-          <path d="M 392 224 Q 406 228 416 225" strokeOpacity="0.18" />
-          <path d="M 448 224 Q 434 228 424 225" strokeOpacity="0.18" />
-          <path d="M 394 248 Q 406 252 416 249" strokeOpacity="0.18" />
-          <path d="M 446 248 Q 434 252 424 249" strokeOpacity="0.18" />
-          {/* Knee contours */}
-          <path d="M 369 406 Q 379 412 389 406" strokeOpacity="0.22" />
-          <path d="M 451 406 Q 461 412 471 406" strokeOpacity="0.22" />
+        <MuscularHalfSilhouette />
+        <g transform="translate(920, 0) scale(-1, 1)">
+          <MuscularHalfSilhouette />
         </g>
+        {/* Subtle navel accent dot on center axis */}
+        <circle cx="460" cy="256" r="2.1" fill="#1b4d3e" opacity="0.72" />
       </g>
 
-      {/* FRONT CIRCUMFERENTIAL ARROWS, POINTER LINES & INTERACTIVE HIT ZONES */}
+      {/* FRONT CIRCUMFERENTIAL ARROWS, LEADER LINES & INTERACTIVE HIT ZONES */}
       {BODY_PARTS.map((part) => {
         const isActive = activePart === part.key;
         const isDimmed = activePart !== null && !isActive;
@@ -457,14 +549,14 @@ export const BodyMeasurementDiagram: React.FC<BodyMeasurementDiagramProps> = ({
             onMouseLeave={() => setHoveredPart(null)}
             onClick={() => handleTogglePin(part.key)}
           >
-            {/* Soft highlight glow behind active circumferential arrow */}
+            {/* Active emerald luminous glow behind the circumferential arrow */}
             {isActive && (
               <path
                 d={part.frontArcPath}
                 fill="none"
                 stroke="#15804A"
-                strokeWidth="7"
-                strokeOpacity="0.22"
+                strokeWidth="7.5"
+                strokeOpacity="0.24"
                 strokeLinecap="round"
               />
             )}
@@ -473,57 +565,57 @@ export const BodyMeasurementDiagram: React.FC<BodyMeasurementDiagramProps> = ({
             <path
               d={part.frontArcPath}
               fill="none"
-              stroke={isActive ? '#0F7A54' : '#1b4d3e'}
-              strokeWidth={isActive ? 2.6 : 1.75}
+              stroke={isActive ? '#0F8259' : '#1b4d3e'}
+              strokeWidth={isActive ? 2.75 : 1.9}
               strokeDasharray={isActive ? 'none' : '5 3'}
-              strokeOpacity={isActive ? 1 : isDimmed ? 0.28 : 0.85}
+              strokeOpacity={isActive ? 1 : isDimmed ? 0.28 : 0.9}
               strokeLinecap="round"
               markerStart={isActive ? 'url(#wrapArrowActive)' : 'url(#wrapArrowDefault)'}
               markerEnd={isActive ? 'url(#wrapArrowActive)' : 'url(#wrapArrowDefault)'}
               className="transition-all duration-200"
             />
 
-            {/* Clean pointer lines to left/right data badges (desktop only) */}
+            {/* Clean non-crossing leader lines to side badges (desktop) */}
             {showPointers && (
               <g className="transition-opacity duration-200" opacity={isDimmed ? 0.25 : 1}>
                 <polyline
                   points={`${part.bodyPoint.x},${part.bodyPoint.y} ${part.elbowPoint.x},${part.elbowPoint.y} ${part.badgePoint.x},${part.badgePoint.y}`}
                   fill="none"
-                  stroke={isActive ? '#0F7A54' : '#1b4d3e'}
-                  strokeWidth={isActive ? 2 : 1.25}
+                  stroke={isActive ? '#0F8259' : '#1b4d3e'}
+                  strokeWidth={isActive ? 2 : 1.3}
                   strokeDasharray={isActive ? 'none' : '3 3'}
-                  strokeOpacity={isActive ? 0.95 : 0.55}
+                  strokeOpacity={isActive ? 0.95 : 0.58}
                 />
                 <circle
                   cx={part.bodyPoint.x}
                   cy={part.bodyPoint.y}
-                  r={isActive ? 4.5 : 3}
-                  fill={isActive ? '#0F7A54' : '#1b4d3e'}
+                  r={isActive ? 4.5 : 3.1}
+                  fill={isActive ? '#0F8259' : '#1b4d3e'}
                   stroke="#FFFFFF"
-                  strokeWidth="1.5"
+                  strokeWidth="1.6"
                 />
                 <circle
                   cx={part.badgePoint.x}
                   cy={part.badgePoint.y}
-                  r={isActive ? 3.5 : 2.5}
-                  fill={isActive ? '#0F7A54' : '#1b4d3e'}
+                  r={isActive ? 3.5 : 2.6}
+                  fill={isActive ? '#0F8259' : '#1b4d3e'}
                 />
               </g>
             )}
 
-            {/* Mobile anchor dot directly on the silhouette wrap */}
+            {/* Mobile wrap anchor dot */}
             {!showPointers && (
               <circle
                 cx={part.bodyPoint.x}
                 cy={part.bodyPoint.y}
                 r={isActive ? 5 : 3.5}
-                fill={isActive ? '#0F7A54' : '#1b4d3e'}
+                fill={isActive ? '#0F8259' : '#1b4d3e'}
                 stroke="#FFFFFF"
-                strokeWidth="1.5"
+                strokeWidth="1.6"
               />
             )}
 
-            {/* Generous invisible hitbox for effortless hover & tap */}
+            {/* Generous invisible hitbox */}
             <ellipse
               cx={part.hitCenter.x}
               cy={part.hitCenter.y}
@@ -588,7 +680,7 @@ export const BodyMeasurementDiagram: React.FC<BodyMeasurementDiagramProps> = ({
       <div className="p-5 sm:p-6">
         {/* Desktop & Tablet Unified Callout Stage (md+) */}
         <div className="hidden md:block">
-          <div className="relative max-w-[840px] mx-auto">
+          <div className="relative max-w-[900px] mx-auto">
             {renderSilhouetteSvg(true)}
 
             {/* Left Column Callout Badges aligned to SVG pointer endpoints */}
@@ -596,7 +688,7 @@ export const BodyMeasurementDiagram: React.FC<BodyMeasurementDiagramProps> = ({
               <div
                 key={part.key}
                 style={{ top: `${part.badgeTopPct}%` }}
-                className="absolute left-0 -translate-y-1/2 w-[27.5%] max-w-[228px]"
+                className="absolute left-0 -translate-y-1/2 w-[23.5%] max-w-[214px]"
               >
                 {renderBadgeCard(part)}
               </div>
@@ -607,7 +699,7 @@ export const BodyMeasurementDiagram: React.FC<BodyMeasurementDiagramProps> = ({
               <div
                 key={part.key}
                 style={{ top: `${part.badgeTopPct}%` }}
-                className="absolute right-0 -translate-y-1/2 w-[27.5%] max-w-[228px]"
+                className="absolute right-0 -translate-y-1/2 w-[23.5%] max-w-[214px]"
               >
                 {renderBadgeCard(part)}
               </div>
