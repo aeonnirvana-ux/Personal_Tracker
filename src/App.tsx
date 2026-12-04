@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
 import { AnimatePresence, MotionConfig, motion } from 'motion/react';
-import { BarChart3, ClipboardPenLine, LogOut, Target } from 'lucide-react';
+import { BarChart3, ClipboardPenLine, Globe, LogOut, Target } from 'lucide-react';
 import { AnalyticsTab } from './components/AnalyticsTab';
-import { AuthGate } from './components/AuthGate';
 import { DashboardTab } from './components/DashboardTab';
+import { ProductWebsite } from './components/ProductWebsite';
 import { QuickLogTab } from './components/QuickLogTab';
 import { useTrackerData } from './hooks/useTrackerData';
 import { getLocalTodayISO, type ActiveTab } from './types/tracker';
@@ -66,6 +66,7 @@ export default function App() {
 
   const [activeTab, setActiveTab] = useState<ActiveTab>('quick-log');
   const [selectedDate, setSelectedDate] = useState<string>(() => getLocalTodayISO());
+  const [showWebsite, setShowWebsite] = useState<boolean>(false);
 
   if (!authReady) {
     return (
@@ -83,10 +84,22 @@ export default function App() {
     );
   }
 
-  if (!user) {
+  if (!user || showWebsite) {
     return (
       <MotionConfig reducedMotion="user">
-        <AuthGate onSignIn={signIn} error={authError} />
+        <ProductWebsite
+          isSignedIn={Boolean(user)}
+          userName={user?.displayName}
+          authError={authError}
+          onSignIn={async () => {
+            await signIn();
+            setShowWebsite(false);
+          }}
+          onOpenApp={() => {
+            setShowWebsite(false);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }}
+        />
       </MotionConfig>
     );
   }
@@ -132,9 +145,17 @@ export default function App() {
               Daily Habit & Fitness Tracker
             </span>
 
-            <span className="hidden md:inline text-xs font-medium text-[#4A6558] truncate">
-              {user.displayName || user.email}
-            </span>
+            <button
+              type="button"
+              onClick={() => {
+                setShowWebsite(true);
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+              className="text-xs font-medium text-[#3C594C] hover:text-[#0E3F2D] inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <Globe className="w-3.5 h-3.5 text-[#14533C]" />
+              <span>Website</span>
+            </button>
 
             <motion.button
               type="button"

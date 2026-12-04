@@ -39,6 +39,7 @@ import {
   type BodyMeasurementInput,
   type DailyLog,
 } from '../types/tracker';
+import { BodyMeasurementDiagram } from './BodyMeasurementDiagram';
 
 interface DashboardTabProps {
   dailyLogs: DailyLog[];
@@ -922,6 +923,12 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
           </AnimatePresence>
         </div>
       </section>
+
+      {/* Interactive Visual Body Measurement Diagram */}
+      <BodyMeasurementDiagram
+        measurements={measurements}
+        onLogCheckIn={openNewMeasurementForm}
+      />
 
       {/* Full Daily Log History Table */}
       <section className="liquid-glass rounded-[26px] overflow-hidden">
