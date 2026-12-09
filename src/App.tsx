@@ -4,6 +4,7 @@ import {
   Activity,
   BarChart3,
   ClipboardPenLine,
+  Globe,
   LogOut,
   Moon,
   Sun,
@@ -17,6 +18,7 @@ import {
 } from './components/AppleUI';
 import { AuthGate } from './components/AuthGate';
 import { DashboardTab } from './components/DashboardTab';
+import { ProductWebsite } from './components/ProductWebsite';
 import { QuickLogTab } from './components/QuickLogTab';
 import { useTrackerData } from './hooks/useTrackerData';
 import { computeAnalytics } from './lib/analytics';
@@ -90,6 +92,7 @@ export default function App() {
 
   const [activeTab, setActiveTab] = useState<ActiveTab>('quick-log');
   const [selectedDate, setSelectedDate] = useState<string>(() => getLocalTodayISO());
+  const [showWebsite, setShowWebsite] = useState<boolean>(false);
 
   // Adaptive iOS 27 Light / Dark Mode
   const [theme, setTheme] = useState<'light' | 'dark'>(() => {
@@ -163,12 +166,39 @@ export default function App() {
     );
   }
 
+  if (showWebsite) {
+    return (
+      <MotionConfig reducedMotion="user">
+        <ProductWebsite
+          isSignedIn={Boolean(user) || isDemoMode}
+          userName={user?.displayName || (isDemoMode ? 'Interactive Preview' : undefined)}
+          authError={authError}
+          onSignIn={async () => {
+            await signIn();
+            setShowWebsite(false);
+          }}
+          onOpenApp={() => {
+            if (!user && !isDemoMode) {
+              enterDemoMode();
+            }
+            setShowWebsite(false);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }}
+        />
+      </MotionConfig>
+    );
+  }
+
   if (!user && !isDemoMode) {
     return (
       <MotionConfig reducedMotion="user">
         <AuthGate
           onSignIn={signIn}
           onEnterDemo={enterDemoMode}
+          onOpenWebsite={() => {
+            setShowWebsite(true);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }}
           error={authError}
           theme={theme}
           onToggleTheme={toggleTheme}
@@ -258,8 +288,22 @@ export default function App() {
               {currentTabMeta.largeTitle}
             </motion.div>
 
-            {/* Trailing Controls: Theme Switch + Avatar + Sign Out */}
+            {/* Trailing Controls: Website + Theme Switch + Avatar + Sign Out */}
             <div className="flex items-center gap-2 shrink-0">
+              <motion.button
+                type="button"
+                whileTap={{ scale: 0.94 }}
+                transition={IOS_SPRING}
+                onClick={() => {
+                  setShowWebsite(true);
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+                className="h-8 px-3 rounded-full liquid-glass text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <Globe className="w-3.5 h-3.5 text-[var(--text-accent)]" />
+                <span className="hidden sm:inline">Website</span>
+              </motion.button>
+
               <motion.button
                 type="button"
                 whileTap={{ scale: 0.9 }}

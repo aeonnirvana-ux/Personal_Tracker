@@ -4,6 +4,7 @@ import {
   Activity,
   Check,
   Cloud,
+  Globe,
   Moon,
   Sparkles,
   Sun,
@@ -20,6 +21,7 @@ import {
 interface AuthGateProps {
   onSignIn: () => Promise<void>;
   onEnterDemo: () => void;
+  onOpenWebsite?: () => void;
   error: string | null;
   theme: 'light' | 'dark';
   onToggleTheme: () => void;
@@ -28,6 +30,7 @@ interface AuthGateProps {
 export const AuthGate: React.FC<AuthGateProps> = ({
   onSignIn,
   onEnterDemo,
+  onOpenWebsite,
   error,
   theme,
   onToggleTheme,
@@ -78,6 +81,18 @@ export const AuthGate: React.FC<AuthGateProps> = ({
           </div>
 
           <div className="flex items-center gap-2.5">
+            {onOpenWebsite && (
+              <motion.button
+                type="button"
+                whileTap={{ scale: 0.94 }}
+                transition={IOS_SPRING}
+                onClick={onOpenWebsite}
+                className="h-8 px-3 rounded-full liquid-glass text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <Globe className="w-3.5 h-3.5 text-[var(--text-accent)]" />
+                <span>Website</span>
+              </motion.button>
+            )}
             <span className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1 rounded-full ios-inset text-[11px] font-medium text-[var(--text-secondary)]">
               <Cloud className="w-3.5 h-3.5 text-[var(--text-accent)]" />
               iCloud-Grade Sync
