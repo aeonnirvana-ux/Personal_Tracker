@@ -35,8 +35,31 @@ import {
   type DailyLogInput,
 } from '../types/tracker';
 
+function buildDemoLogs(): DailyLog[] {
+  return SPREADSHEET_BASELINE_LOGS.map((entry) => {
+    const clean = sanitizeDailyLogInput(entry);
+    return {
+      id: clean.date,
+      userId: 'demo-preview',
+      ...clean,
+    };
+  }).sort((a, b) => b.date.localeCompare(a.date));
+}
+
+function buildDemoMeasurements(): BodyMeasurement[] {
+  const clean = sanitizeMeasurementInput(SPREADSHEET_BASELINE_MEASUREMENT);
+  return [
+    {
+      id: clean.date,
+      userId: 'demo-preview',
+      ...clean,
+    },
+  ];
+}
+
 export function useTrackerData() {
   const [user, setUser] = useState<User | null>(null);
+  const [isDemoMode, setIsDemoMode] = useState(false);
   const [authReady, setAuthReady] = useState(false);
   const [profileReady, setProfileReady] = useState(false);
   const [dataLoading, setDataLoading] = useState(false);
@@ -54,10 +77,12 @@ export function useTrackerData() {
       setAuthReady(true);
       setAuthError(null);
 
+      if (nextUser) {
+        setIsDemoMode(false);
+      }
+
       if (!nextUser) {
         setProfileReady(false);
-        setDailyLogs([]);
-        setMeasurements([]);
         setDataLoading(false);
         return;
       }
@@ -190,6 +215,14 @@ export function useTrackerData() {
     };
   }, [authReady, user, profileReady]);
 
+  const enterDemoMode = useCallback(() => {
+    setAuthError(null);
+    setSyncError(null);
+    setDailyLogs(buildDemoLogs());
+    setMeasurements(buildDemoMeasurements());
+    setIsDemoMode(true);
+  }, []);
+
   const handleSignIn = useCallback(async () => {
     setAuthError(null);
     try {
@@ -203,20 +236,42 @@ export function useTrackerData() {
   }, []);
 
   const handleSignOut = useCallback(async () => {
+    if (isDemoMode) {
+      setIsDemoMode(false);
+      setDailyLogs([]);
+      setMeasurements([]);
+      return;
+    }
     try {
       await signOutUser();
+      setDailyLogs([]);
+      setMeasurements([]);
     } catch (err: unknown) {
       setAuthError(err instanceof Error ? err.message : 'Unable to sign out.');
     }
-  }, []);
+  }, [isDemoMode]);
 
   const saveDailyLog = useCallback(
     async (input: DailyLogInput): Promise<void> => {
-      if (!user) throw new Error('Please sign in to save logs.');
       const clean = sanitizeDailyLogInput(input);
       if (!BLUEPRINT_LIMITS.DATE_PATTERN.test(clean.date)) {
         throw new Error('Please provide a valid date in YYYY-MM-DD format.');
       }
+
+      if (isDemoMode && !user) {
+        setDailyLogs((prev) => {
+          const next = prev.filter((item) => item.date !== clean.date);
+          next.push({
+            id: clean.date,
+            userId: 'demo-preview',
+            ...clean,
+          });
+          return next.sort((a, b) => b.date.localeCompare(a.date));
+        });
+        return;
+      }
+
+      if (!user) throw new Error('Please sign in to save logs.');
 
       const path = `users/${user.uid}/dailyLogs/${clean.date}`;
       const docRef = doc(db, 'users', user.uid, 'dailyLogs', clean.date);
@@ -259,11 +314,15 @@ export function useTrackerData() {
         handleFirestoreError(error, OperationType.WRITE, path);
       }
     },
-    [user]
+    [user, isDemoMode]
   );
 
   const deleteDailyLog = useCallback(
     async (dateId: string): Promise<void> => {
+      if (isDemoMode && !user) {
+        setDailyLogs((prev) => prev.filter((item) => item.id !== dateId && item.date !== dateId));
+        return;
+      }
       if (!user) throw new Error('Please sign in to delete logs.');
       const path = `users/${user.uid}/dailyLogs/${dateId}`;
       try {
@@ -272,16 +331,30 @@ export function useTrackerData() {
         handleFirestoreError(error, OperationType.DELETE, path);
       }
     },
-    [user]
+    [user, isDemoMode]
   );
 
   const saveMeasurement = useCallback(
     async (input: BodyMeasurementInput): Promise<void> => {
-      if (!user) throw new Error('Please sign in to save measurements.');
       const clean = sanitizeMeasurementInput(input);
       if (!BLUEPRINT_LIMITS.DATE_PATTERN.test(clean.date)) {
         throw new Error('Please provide a valid date in YYYY-MM-DD format.');
       }
+
+      if (isDemoMode && !user) {
+        setMeasurements((prev) => {
+          const next = prev.filter((m) => m.date !== clean.date);
+          next.push({
+            id: clean.date,
+            userId: 'demo-preview',
+            ...clean,
+          });
+          return next.sort((a, b) => a.date.localeCompare(b.date));
+        });
+        return;
+      }
+
+      if (!user) throw new Error('Please sign in to save measurements.');
 
       const path = `users/${user.uid}/bodyMeasurements/${clean.date}`;
       const docRef = doc(db, 'users', user.uid, 'bodyMeasurements', clean.date);
@@ -324,11 +397,15 @@ export function useTrackerData() {
         handleFirestoreError(error, OperationType.WRITE, path);
       }
     },
-    [user]
+    [user, isDemoMode]
   );
 
   const deleteMeasurement = useCallback(
     async (dateId: string): Promise<void> => {
+      if (isDemoMode && !user) {
+        setMeasurements((prev) => prev.filter((m) => m.id !== dateId && m.date !== dateId));
+        return;
+      }
       if (!user) throw new Error('Please sign in to delete measurements.');
       const path = `users/${user.uid}/bodyMeasurements/${dateId}`;
       try {
@@ -337,10 +414,15 @@ export function useTrackerData() {
         handleFirestoreError(error, OperationType.DELETE, path);
       }
     },
-    [user]
+    [user, isDemoMode]
   );
 
   const importSpreadsheetBaseline = useCallback(async (): Promise<void> => {
+    if (isDemoMode && !user) {
+      setDailyLogs(buildDemoLogs());
+      setMeasurements(buildDemoMeasurements());
+      return;
+    }
     if (!user) throw new Error('Please sign in first.');
     const basePath = `users/${user.uid}/dailyLogs`;
     try {
@@ -375,10 +457,12 @@ export function useTrackerData() {
     } catch (error) {
       handleFirestoreError(error, OperationType.WRITE, basePath);
     }
-  }, [user]);
+  }, [user, isDemoMode]);
 
   return {
     user,
+    isDemoMode,
+    enterDemoMode,
     authReady,
     dataLoading,
     authError,

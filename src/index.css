@@ -1,133 +1,306 @@
 @import "tailwindcss";
 
 @theme {
-  --font-display: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
-  --font-sans: "DM Sans", system-ui, -apple-system, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro", "Helvetica Neue", system-ui, sans-serif;
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro", "Helvetica Neue", system-ui, sans-serif;
+  --font-rounded: ui-rounded, "SF Pro Rounded", -apple-system, BlinkMacSystemFont, "SF Pro Display", system-ui, sans-serif;
+  --font-mono: ui-rounded, "SF Pro Rounded", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+}
 
-  --color-exec-950: #092B1E;
-  --color-exec-900: #0E3F2D;
-  --color-exec-800: #14533C;
-  --color-exec-700: #1A684C;
-  --color-exec-600: #217D5C;
-  --color-exec-100: #E2EFE7;
-  --color-exec-50: #F2F7F4;
+@property --siri-angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+
+:root,
+[data-theme="light"] {
+  color-scheme: light;
+  --bg-canvas: #F1F6F3;
+  --bg-elevated: rgba(255, 255, 255, 0.66);
+  --bg-elevated-strong: rgba(255, 255, 255, 0.80);
+  --bg-tint: rgba(231, 245, 237, 0.58);
+  --bg-inset: rgba(15, 58, 41, 0.055);
+  --bg-inset-hover: rgba(15, 58, 41, 0.09);
+  --bg-pill-selected: #FFFFFF;
+
+  --glass-border: rgba(255, 255, 255, 0.90);
+  --glass-border-subtle: rgba(15, 65, 45, 0.09);
+  --glass-rim-top: rgba(255, 255, 255, 0.96);
+  --glass-rim-bottom: rgba(16, 74, 52, 0.06);
+  --glass-shadow: 0 14px 36px -14px rgba(10, 42, 30, 0.10), 0 2px 8px -2px rgba(10, 42, 30, 0.05);
+  --glass-dock-bg: rgba(250, 253, 251, 0.68);
+  --glass-dock-shadow: 0 20px 48px -12px rgba(8, 36, 25, 0.20), 0 4px 14px -4px rgba(8, 36, 25, 0.08);
+  --glass-header-bg: rgba(244, 249, 246, 0.72);
+
+  --text-primary: #0B1913;
+  --text-secondary: #486155;
+  --text-tertiary: #6E877B;
+  --text-accent: #0F8A56;
+
+  --accent-primary: #149660;
+  --accent-primary-strong: #0E7A4D;
+  --accent-green: #24B86E;
+  --accent-cyan: #1BA8E8;
+  --accent-violet: #8B5CF6;
+  --accent-amber: #F59E0B;
+  --accent-rose: #F43F5E;
+
+  --orb-1: rgba(22, 178, 112, 0.22);
+  --orb-2: rgba(38, 172, 238, 0.17);
+  --orb-3: rgba(139, 92, 246, 0.13);
+
+  --chart-grid: rgba(16, 74, 52, 0.08);
+  --chart-axis: #557063;
+  --tooltip-bg: rgba(255, 255, 255, 0.86);
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg-canvas: #060C09;
+  --bg-elevated: rgba(24, 37, 31, 0.60);
+  --bg-elevated-strong: rgba(30, 46, 39, 0.74);
+  --bg-tint: rgba(23, 52, 40, 0.52);
+  --bg-inset: rgba(255, 255, 255, 0.07);
+  --bg-inset-hover: rgba(255, 255, 255, 0.11);
+  --bg-pill-selected: rgba(14, 24, 20, 0.88);
+
+  /* iOS 27 Dark Mode: lighter glass + crisp specular borders instead of heavy shadows */
+  --glass-border: rgba(205, 255, 230, 0.19);
+  --glass-border-subtle: rgba(255, 255, 255, 0.08);
+  --glass-rim-top: rgba(255, 255, 255, 0.24);
+  --glass-rim-bottom: rgba(0, 0, 0, 0.35);
+  --glass-shadow: 0 18px 42px -16px rgba(0, 0, 0, 0.55), 0 1px 0 0 rgba(255, 255, 255, 0.06);
+  --glass-dock-bg: rgba(28, 42, 36, 0.66);
+  --glass-dock-shadow: 0 24px 54px -12px rgba(0, 0, 0, 0.68), 0 0 0 0.5px rgba(205, 255, 230, 0.22);
+  --glass-header-bg: rgba(10, 18, 14, 0.70);
+
+  --text-primary: #F3FAF6;
+  --text-secondary: #9BB5A8;
+  --text-tertiary: #688376;
+  --text-accent: #34E49A;
+
+  --accent-primary: #22C37E;
+  --accent-primary-strong: #179F64;
+  --accent-green: #30D158;
+  --accent-cyan: #38BDF8;
+  --accent-violet: #A78BFA;
+  --accent-amber: #FBBF24;
+  --accent-rose: #FB7185;
+
+  --orb-1: rgba(24, 188, 120, 0.25);
+  --orb-2: rgba(36, 144, 236, 0.20);
+  --orb-3: rgba(140, 84, 248, 0.17);
+
+  --chart-grid: rgba(255, 255, 255, 0.08);
+  --chart-axis: #8EA89B;
+  --tooltip-bg: rgba(18, 29, 24, 0.88);
 }
 
 @layer base {
   html {
     font-family: var(--font-sans);
-    color: #0E1F18;
-    background-color: #EEF5F1;
+    color: var(--text-primary);
+    background-color: var(--bg-canvas);
+    letter-spacing: -0.011em;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
     scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+    transition: background-color 0.35s cubic-bezier(0.16, 1, 0.3, 1), color 0.35s cubic-bezier(0.16, 1, 0.3, 1);
   }
 
   h1, h2, h3, h4 {
     font-family: var(--font-display);
+    letter-spacing: -0.022em;
+  }
+
+  /* Hide ugly browser number spinners for native iOS control feel */
+  input[type="number"]::-webkit-inner-spin-button,
+  input[type="number"]::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+  input[type="number"] {
+    -moz-appearance: textfield;
   }
 }
 
-/* Ambient luminous emerald & pearl canvas for genuine Liquid Glass refraction */
-.liquid-canvas {
-  background-color: #EEF5F1;
-  background-image:
-    radial-gradient(ellipse 68% 48% at 12% -6%, rgba(20, 108, 76, 0.16) 0%, rgba(20, 108, 76, 0) 68%),
-    radial-gradient(ellipse 56% 42% at 90% 8%, rgba(46, 158, 114, 0.13) 0%, rgba(46, 158, 114, 0) 64%),
-    radial-gradient(ellipse 60% 45% at 52% 96%, rgba(18, 86, 62, 0.11) 0%, rgba(18, 86, 62, 0) 70%);
-  background-attachment: fixed;
+/* Apple SF Pro Rounded tabular metrics (Health & Fitness look — zero slashed zeroes) */
+.sf-rounded {
+  font-family: var(--font-rounded);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
 }
 
-/* Primary frosted Liquid Glass surface */
-.liquid-glass {
-  background: linear-gradient(
-    145deg,
-    rgba(255, 255, 255, 0.80) 0%,
-    rgba(249, 253, 251, 0.66) 100%
-  );
-  backdrop-filter: blur(24px) saturate(185%);
-  -webkit-backdrop-filter: blur(24px) saturate(185%);
-  border: 1px solid rgba(255, 255, 255, 0.86);
-  box-shadow:
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.95),
-    inset 0 -1px 0 0 rgba(20, 83, 60, 0.04),
-    0 12px 32px -14px rgba(10, 44, 31, 0.12),
-    0 2px 6px -2px rgba(10, 44, 31, 0.06);
-}
-
-/* Soft sage-tinted refractive KPI glass tile */
-.liquid-glass-tint {
-  background: linear-gradient(
-    145deg,
-    rgba(229, 242, 234, 0.78) 0%,
-    rgba(244, 250, 246, 0.62) 100%
-  );
-  backdrop-filter: blur(20px) saturate(175%);
-  -webkit-backdrop-filter: blur(20px) saturate(175%);
-  border: 1px solid rgba(255, 255, 255, 0.82);
-  box-shadow:
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.9),
-    0 8px 24px -12px rgba(14, 63, 45, 0.11),
-    0 1px 3px rgba(14, 63, 45, 0.05);
-}
-
-/* Deep executive emerald Liquid Glass header / hero panel */
-.liquid-glass-emerald {
-  background: linear-gradient(
-    135deg,
-    rgba(21, 90, 65, 0.94) 0%,
-    rgba(13, 62, 44, 0.95) 55%,
-    rgba(9, 44, 31, 0.97) 100%
-  );
-  backdrop-filter: blur(24px) saturate(170%);
-  -webkit-backdrop-filter: blur(24px) saturate(170%);
-  border: 1px solid rgba(176, 224, 201, 0.24);
-  box-shadow:
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.24),
-    inset 0 -1px 0 0 rgba(0, 0, 0, 0.18),
-    0 16px 36px -14px rgba(9, 43, 30, 0.36);
-}
-
-/* iOS 26 Floating Liquid Glass Dock */
-.liquid-dock {
-  background: linear-gradient(
-    180deg,
-    rgba(255, 255, 255, 0.82) 0%,
-    rgba(244, 250, 246, 0.74) 100%
-  );
-  backdrop-filter: blur(28px) saturate(200%);
-  -webkit-backdrop-filter: blur(28px) saturate(200%);
-  border: 1px solid rgba(255, 255, 255, 0.92);
-  box-shadow:
-    inset 0 1.5px 0 0 rgba(255, 255, 255, 0.98),
-    inset 0 -1px 0 0 rgba(20, 83, 60, 0.08),
-    0 16px 40px -10px rgba(9, 43, 30, 0.22),
-    0 4px 12px -4px rgba(9, 43, 30, 0.10);
-}
-
-/* Subtle top header glass bar */
-.liquid-header {
-  background: rgba(250, 253, 251, 0.72);
-  backdrop-filter: blur(24px) saturate(190%);
-  -webkit-backdrop-filter: blur(24px) saturate(190%);
-  border-bottom: 1px solid rgba(20, 83, 60, 0.10);
-  box-shadow: inset 0 -1px 0 0 rgba(255, 255, 255, 0.7);
-}
-
-/* Specular light sweep on primary glass buttons */
-.liquid-btn-primary {
-  background: linear-gradient(180deg, #19684B 0%, #114A35 100%);
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  box-shadow:
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.28),
-    0 8px 20px -8px rgba(14, 63, 45, 0.45);
-}
-
-.liquid-btn-primary:hover {
-  background: linear-gradient(180deg, #1C7454 0%, #12523B 100%);
+.sf-large-title {
+  font-family: var(--font-display);
+  letter-spacing: -0.028em;
+  line-height: 1.08;
 }
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+/* Luminous multi-field iOS 27 canvas that feeds genuine optical refraction */
+.liquid-canvas {
+  background-color: var(--bg-canvas);
+  background-image:
+    radial-gradient(ellipse 72% 52% at 10% -4%, var(--orb-1) 0%, transparent 68%),
+    radial-gradient(ellipse 58% 46% at 92% 10%, var(--orb-2) 0%, transparent 65%),
+    radial-gradient(ellipse 62% 50% at 48% 96%, var(--orb-3) 0%, transparent 70%);
+  background-attachment: fixed;
+}
+
+/* Primary iOS 27 Liquid Glass Surface (crisp border + optical refraction + inner rim light) */
+.liquid-glass {
+  background: var(--bg-elevated);
+  backdrop-filter: blur(28px) saturate(195%);
+  -webkit-backdrop-filter: blur(28px) saturate(195%);
+  border: 1px solid var(--glass-border);
+  box-shadow:
+    inset 0 1px 0 0 var(--glass-rim-top),
+    inset 0 -1px 0 0 var(--glass-rim-bottom),
+    var(--glass-shadow);
+}
+
+/* Enhanced SVG Optical Refraction for prominent glass chrome (Dock, Pill, Floating Sheets) */
+.liquid-glass-optical {
+  background: var(--glass-dock-bg);
+  backdrop-filter: url(#ios27-liquid-lens) blur(22px) saturate(210%);
+  -webkit-backdrop-filter: blur(28px) saturate(210%);
+  border: 1px solid var(--glass-border);
+  box-shadow:
+    inset 0 1.25px 0 0 var(--glass-rim-top),
+    inset 0 -1px 0 0 var(--glass-rim-bottom),
+    var(--glass-dock-shadow);
+}
+
+.liquid-glass-tint {
+  background: var(--bg-tint);
+  backdrop-filter: blur(24px) saturate(185%);
+  -webkit-backdrop-filter: blur(24px) saturate(185%);
+  border: 1px solid var(--glass-border);
+  box-shadow:
+    inset 0 1px 0 0 var(--glass-rim-top),
+    var(--glass-shadow);
+}
+
+/* Deep spatial emerald card */
+.liquid-glass-emerald {
+  background: linear-gradient(
+    140deg,
+    rgba(20, 118, 77, 0.92) 0%,
+    rgba(13, 74, 50, 0.94) 55%,
+    rgba(8, 46, 32, 0.96) 100%
+  );
+  backdrop-filter: blur(28px) saturate(180%);
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
+  border: 1px solid rgba(190, 248, 218, 0.28);
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.28),
+    inset 0 -1px 0 0 rgba(0, 0, 0, 0.22),
+    0 18px 40px -14px rgba(7, 38, 26, 0.42);
+}
+
+/* Sticky Top Navigation Bar */
+.liquid-header {
+  background: var(--glass-header-bg);
+  backdrop-filter: url(#ios27-header-lens) blur(24px) saturate(195%);
+  -webkit-backdrop-filter: blur(26px) saturate(195%);
+  border-bottom: 0.5px solid var(--glass-border-subtle);
+  box-shadow: inset 0 -0.5px 0 0 var(--glass-rim-top);
+}
+
+/* Floating iOS 27 Bottom Dock */
+.liquid-dock {
+  background: var(--glass-dock-bg);
+  backdrop-filter: url(#ios27-liquid-lens) blur(24px) saturate(210%);
+  -webkit-backdrop-filter: blur(30px) saturate(210%);
+  border: 1px solid var(--glass-border);
+  box-shadow:
+    inset 0 1.25px 0 0 var(--glass-rim-top),
+    inset 0 -1px 0 0 var(--glass-rim-bottom),
+    var(--glass-dock-shadow);
+}
+
+/* Tactile iOS 27 Glass Prominent Action Button */
+.liquid-btn-primary {
+  background: linear-gradient(180deg, #1EB875 0%, #118A56 100%);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  color: #FFFFFF;
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.42),
+    0 10px 24px -8px rgba(17, 138, 86, 0.48);
+}
+
+.liquid-btn-primary:hover {
+  background: linear-gradient(180deg, #23C67F 0%, #149860 100%);
+}
+
+/* Apple Inset Well (Inputs, Segmented Tracks, Grouping) */
+.ios-inset {
+  background: var(--bg-inset);
+  border: 1px solid var(--glass-border-subtle);
+}
+
+.ios-input {
+  background: var(--bg-elevated-strong);
+  border: 1px solid var(--glass-border);
+  color: var(--text-primary);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.03);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+}
+
+.ios-input:focus {
+  outline: none;
+  border-color: var(--accent-primary);
+  box-shadow: 0 0 0 3.5px rgba(20, 150, 96, 0.20);
+}
+
+/* Apple Intelligence / Siri Animated Iridescent Aura Border */
+@keyframes siriSpin {
+  to {
+    --siri-angle: 360deg;
+  }
+}
+
+.siri-intelligence-shell {
+  position: relative;
+  border-radius: 28px;
+  padding: 1.5px;
+  background: conic-gradient(
+    from var(--siri-angle),
+    rgba(24, 196, 124, 0.85),
+    rgba(41, 151, 255, 0.85),
+    rgba(168, 85, 247, 0.85),
+    rgba(244, 114, 182, 0.80),
+    rgba(24, 196, 124, 0.85)
+  );
+  animation: siriSpin 8s linear infinite;
+  box-shadow:
+    0 16px 40px -14px rgba(36, 156, 235, 0.22),
+    0 8px 24px -10px rgba(22, 182, 116, 0.20);
+}
+
+.siri-intelligence-shell[data-active="true"] {
+  animation-duration: 3.2s;
+  box-shadow:
+    0 18px 46px -10px rgba(41, 151, 255, 0.36),
+    0 10px 30px -8px rgba(168, 85, 247, 0.28);
+}
+
+.siri-intelligence-inner {
+  background: var(--bg-elevated-strong);
+  backdrop-filter: blur(32px) saturate(200%);
+  -webkit-backdrop-filter: blur(32px) saturate(200%);
+  border-radius: 26.5px;
 }
 
 .pb-safe {

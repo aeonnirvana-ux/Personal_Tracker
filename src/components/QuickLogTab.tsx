@@ -4,11 +4,16 @@ import {
   Calendar,
   Check,
   Database,
+  Dumbbell,
+  Flame,
+  Keyboard,
   Loader2,
-  Minus,
+  Moon,
   Pencil,
-  Plus,
-  Send,
+  ShieldCheck,
+  Sparkles,
+  Utensils,
+  Weight,
   X,
 } from 'lucide-react';
 import {
@@ -16,9 +21,19 @@ import {
   formatShortDate,
   getLocalTodayISO,
   getWeekdayShort,
+  HABIT_TARGETS,
   type DailyLog,
   type DailyLogInput,
 } from '../types/tracker';
+import {
+  ActivityRing,
+  AppleSwitch,
+  IOS_EASE,
+  IOS_SPRING,
+  ParallaxCard,
+  ParallaxDepth,
+  TactileStepper,
+} from './AppleUI';
 
 interface QuickLogTabProps {
   dailyLogs: DailyLog[];
@@ -30,18 +45,9 @@ interface QuickLogTabProps {
 }
 
 const SAMPLE_SENTENCES = [
-  '110g protein, legs at gym, slept 8.5 hrs, impulse control yes, 95.5 kg',
-  '105g protein, 25m treadmill cardio, 42 wpm typing class, slept 8 hrs, impulse control yes',
+  '112g protein, legs at gym, slept 8.5 hrs, impulse control yes, 95.4 kg',
+  '105g protein, 25m treadmill cardio, 44 wpm typing class, slept 8 hrs, impulse control yes',
 ];
-
-const APPLE_SPRING = {
-  type: 'spring' as const,
-  stiffness: 460,
-  damping: 34,
-  mass: 0.85,
-};
-
-const EASE_OUT = [0.16, 1, 0.3, 1] as const;
 
 function buildDefaultForm(date: string, lastWeight: number | null): DailyLogInput {
   return {
@@ -139,6 +145,7 @@ export const QuickLogTab: React.FC<QuickLogTabProps> = ({
   }, [selectedDate, existingForDate]);
 
   const [aiInput, setAiInput] = useState('');
+  const [aiFocused, setAiFocused] = useState(false);
   const [autoSaveAi, setAutoSaveAi] = useState(true);
   const [aiParsing, setAiParsing] = useState(false);
   const [aiMessage, setAiMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(
@@ -159,13 +166,25 @@ export const QuickLogTab: React.FC<QuickLogTabProps> = ({
 
   const loggedDatesSet = useMemo(() => new Set(dailyLogs.map((l) => l.date)), [dailyLogs]);
 
+  // Compute trailing 7-day habit completion counts for live Apple Fitness Rings
+  const recentWeekCounts = useMemo(() => {
+    const weekSet = new Set(dateStrip);
+    const weekLogs = dailyLogs.filter((l) => weekSet.has(l.date) && l.date !== selectedDate);
+    return {
+      gym: weekLogs.filter((l) => l.gymAttended).length + (form.gymAttended ? 1 : 0),
+      cardio: weekLogs.filter((l) => l.cardioCompleted).length + (form.cardioCompleted ? 1 : 0),
+      typing: weekLogs.filter((l) => l.typingClass).length + (form.typingClass ? 1 : 0),
+      impulse: weekLogs.filter((l) => l.impulseControl).length + (form.impulseControl ? 1 : 0),
+    };
+  }, [dailyLogs, dateStrip, selectedDate, form.gymAttended, form.cardioCompleted, form.typingClass, form.impulseControl]);
+
   const handleAiParse = async (e: React.FormEvent) => {
     e.preventDefault();
     const trimmed = aiInput.trim();
     if (!trimmed) {
       setAiMessage({
         type: 'error',
-        text: 'Type a quick summary of your day first.',
+        text: 'Describe your day in one quick sentence first.',
       });
       return;
     }
@@ -203,12 +222,12 @@ export const QuickLogTab: React.FC<QuickLogTabProps> = ({
         setAiInput('');
         setAiMessage({
           type: 'success',
-          text: `Logged and saved for ${parsed.date}: ${parsed.proteinIntake}g protein, ${parsed.sleepHours}h sleep${parsed.bodyWeight !== null ? `, ${parsed.bodyWeight} kg` : ''}.`,
+          text: `Saved for ${parsed.date}: ${parsed.proteinIntake}g protein, ${parsed.sleepHours}h sleep${parsed.bodyWeight !== null ? `, ${parsed.bodyWeight} kg` : ''}.`,
         });
       } else {
         setAiMessage({
           type: 'success',
-          text: `Fields populated for ${parsed.date}. Review below and tap Save Daily Log.`,
+          text: `Populated fields for ${parsed.date}. Review your rings below and tap Save Daily Log.`,
         });
       }
     } catch (err: unknown) {
@@ -316,280 +335,347 @@ export const QuickLogTab: React.FC<QuickLogTabProps> = ({
     setWeightText(next.toFixed(1));
   };
 
+  const proteinPct = Math.min(100, Math.round((form.proteinIntake / HABIT_TARGETS.proteinDailyGrams) * 100));
+  const sleepPct = Math.min(100, Math.round((form.sleepHours / HABIT_TARGETS.sleepDailyHours) * 100));
+  const habitsCompletedToday = [
+    form.gymAttended,
+    form.cardioCompleted,
+    form.typingClass,
+    form.impulseControl,
+  ].filter(Boolean).length;
+
   const habitItems: {
     key: 'gymAttended' | 'cardioCompleted' | 'typingClass' | 'impulseControl';
     label: string;
-    goal: string;
+    goalLabel: string;
+    weekCount: number;
+    weekGoal: number;
+    color: string;
+    icon: React.FC<{ className?: string }>;
   }[] = [
-    { key: 'gymAttended', label: 'Gym Attended', goal: '4x / week' },
-    { key: 'cardioCompleted', label: 'Cardio (20–30m)', goal: '3x / week' },
-    { key: 'typingClass', label: 'Typing Class', goal: '6x / week' },
-    { key: 'impulseControl', label: 'Impulse Control', goal: '7x / week' },
+    {
+      key: 'gymAttended',
+      label: 'Gym Session',
+      goalLabel: '4x / week',
+      weekCount: recentWeekCounts.gym,
+      weekGoal: 4,
+      color: '#20C478',
+      icon: Dumbbell,
+    },
+    {
+      key: 'cardioCompleted',
+      label: 'Zone 2 Cardio',
+      goalLabel: '3x / week · 20–30m',
+      weekCount: recentWeekCounts.cardio,
+      weekGoal: 3,
+      color: '#2997FF',
+      icon: Flame,
+    },
+    {
+      key: 'typingClass',
+      label: 'Typing Practice',
+      goalLabel: '6x / week',
+      weekCount: recentWeekCounts.typing,
+      weekGoal: 6,
+      color: '#A855F7',
+      icon: Keyboard,
+    },
+    {
+      key: 'impulseControl',
+      label: 'Impulse Control',
+      goalLabel: '7x / week',
+      weekCount: recentWeekCounts.impulse,
+      weekGoal: 7,
+      color: '#F59E0B',
+      icon: ShieldCheck,
+    },
   ];
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-      {/* Left Column: AI Quick Box + Fast Tap Manual Form */}
+      {/* Left Column: Apple Intelligence Siri Pill + Tactile Health Controls */}
       <div className="lg:col-span-7 space-y-6">
-        {/* Natural-Language AI Quick Box */}
+        {/* Apple Intelligence / Siri Natural-Language Log Card */}
         <motion.section
-          initial={{ opacity: 0, y: 12 }}
+          initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.35, ease: EASE_OUT }}
-          className="liquid-glass rounded-[26px] overflow-hidden"
+          transition={{ duration: 0.32, ease: IOS_EASE }}
+          data-active={aiParsing || aiFocused ? 'true' : 'false'}
+          className="siri-intelligence-shell"
         >
-          <div className="liquid-glass-emerald px-5 py-4 flex items-center justify-between gap-4 relative overflow-hidden">
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute -top-12 -right-12 w-40 h-40 rounded-full bg-white/10 blur-2xl"
-            />
-            <div className="relative z-10">
-              <h2 className="text-base font-semibold text-white tracking-tight">
-                Natural-Language AI Log
-              </h2>
-              <p className="text-xs text-[#C7E4D5] mt-0.5">
-                Type your day in one sentence; Gemini fills and saves every metric.
-              </p>
-            </div>
-            <span className="relative z-10 text-xs font-mono tabular-nums text-[#E0F2E8] whitespace-nowrap shrink-0">
-              {selectedDate}
-            </span>
-          </div>
-
-          <form onSubmit={handleAiParse} className="p-5 space-y-4">
-            <div>
-              <label htmlFor="ai-checkin-input" className="sr-only">
-                Describe your daily habits and fitness metrics
-              </label>
-              <textarea
-                id="ai-checkin-input"
-                rows={3}
-                value={aiInput}
-                onChange={(e) => setAiInput(e.target.value)}
-                placeholder="110g protein, legs at gym, slept 8.5 hrs, impulse control yes, 95.5 kg"
-                maxLength={1500}
-                className="w-full rounded-2xl border border-[#C6DBD0]/90 bg-white/80 backdrop-blur-sm px-4 py-3 text-sm text-[#0E1F18] placeholder:text-[#769083] focus:outline-none focus:ring-2 focus:ring-[#14533C]/40 focus:border-[#14533C] transition-shadow resize-none"
-              />
+          <div className="siri-intelligence-inner p-5 sm:p-6">
+            <div className="flex items-center justify-between gap-3 mb-3.5">
+              <div className="flex items-center gap-2.5">
+                <span className="w-7 h-7 rounded-full bg-gradient-to-tr from-[#18B877] via-[#2997FF] to-[#A855F7] flex items-center justify-center text-white shadow-sm">
+                  <Sparkles className="w-3.5 h-3.5" />
+                </span>
+                <div>
+                  <h2 className="text-[15px] font-semibold text-[var(--text-primary)] leading-tight">
+                    Apple Intelligence Log
+                  </h2>
+                  <p className="text-xs text-[var(--text-secondary)]">
+                    Describe your day in one sentence—Gemini populates every metric.
+                  </p>
+                </div>
+              </div>
+              <span className="px-2.5 py-1 rounded-full ios-inset text-[11px] font-semibold sf-rounded text-[var(--text-secondary)] shrink-0">
+                {formatShortDate(selectedDate)}
+              </span>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2 text-xs">
-              <span className="text-[#4B665A] font-medium">Examples:</span>
-              {SAMPLE_SENTENCES.map((sample, idx) => (
-                <motion.button
-                  key={idx}
-                  type="button"
-                  whileTap={{ scale: 0.96 }}
-                  transition={APPLE_SPRING}
-                  onClick={() => setAiInput(sample)}
-                  className="text-left px-3 py-1.5 rounded-xl bg-white/70 hover:bg-white border border-white/90 shadow-2xs text-[#14533C] transition-colors truncate max-w-full sm:max-w-[260px] cursor-pointer"
-                  title={sample}
-                >
-                  “{sample}”
-                </motion.button>
-              ))}
-            </div>
-
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
-              <label className="inline-flex items-center gap-2.5 text-xs text-[#2B4338] select-none cursor-pointer min-h-[36px]">
-                <input
-                  type="checkbox"
-                  checked={autoSaveAi}
-                  onChange={(e) => setAutoSaveAi(e.target.checked)}
-                  className="w-4 h-4 rounded border-[#B5CBBE] text-[#14533C] focus:ring-[#14533C] accent-[#14533C]"
+            <form onSubmit={handleAiParse} className="space-y-3.5">
+              <div>
+                <label htmlFor="ai-checkin-input" className="sr-only">
+                  Describe your daily habits and fitness metrics
+                </label>
+                <textarea
+                  id="ai-checkin-input"
+                  rows={2}
+                  value={aiInput}
+                  onFocus={() => setAiFocused(true)}
+                  onBlur={() => setAiFocused(false)}
+                  onChange={(e) => setAiInput(e.target.value)}
+                  placeholder="“112g protein, legs at gym, slept 8.5 hrs, impulse control yes, 95.4 kg”"
+                  maxLength={1500}
+                  className="w-full rounded-[20px] ios-input px-4 py-3 text-[14.5px] leading-relaxed placeholder:text-[var(--text-tertiary)] resize-none"
                 />
-                <span>Auto-save immediately after Gemini fills fields</span>
-              </label>
+              </div>
 
-              <motion.button
-                type="submit"
-                whileHover={{ scale: 1.02 }}
-                whileTap={{ scale: 0.96 }}
-                transition={APPLE_SPRING}
-                disabled={aiParsing}
-                className="min-h-[44px] px-5 py-2.5 rounded-2xl liquid-btn-primary text-white text-sm font-semibold inline-flex items-center justify-center gap-2 transition-all disabled:opacity-60 whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                {aiParsing ? (
-                  <>
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                    <span>Parsing...</span>
-                  </>
-                ) : (
-                  <>
-                    <Send className="w-4 h-4" />
-                    <span>{autoSaveAi ? 'Parse & Save' : 'Fill Form'}</span>
-                  </>
-                )}
-              </motion.button>
-            </div>
+              {/* Suggestion Capsules */}
+              <div className="flex flex-wrap items-center gap-1.5">
+                {SAMPLE_SENTENCES.map((sample, idx) => (
+                  <motion.button
+                    key={idx}
+                    type="button"
+                    whileTap={{ scale: 0.96 }}
+                    transition={IOS_SPRING}
+                    onClick={() => setAiInput(sample)}
+                    className="text-left px-3 py-1.5 rounded-full ios-inset hover:bg-[var(--bg-inset-hover)] text-[11.5px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors truncate max-w-full sm:max-w-[285px] cursor-pointer"
+                    title={sample}
+                  >
+                    “{sample}”
+                  </motion.button>
+                ))}
+              </div>
 
-            <AnimatePresence>
-              {aiMessage && (
-                <motion.div
-                  initial={{ opacity: 0, y: -6, scale: 0.98 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={{ opacity: 0, y: -4, scale: 0.98 }}
-                  transition={{ duration: 0.2, ease: EASE_OUT }}
-                  role="status"
-                  className={`p-3.5 rounded-2xl text-xs font-medium flex items-start gap-2 backdrop-blur-md ${
-                    aiMessage.type === 'success'
-                      ? 'bg-[#E2F4EA]/90 text-[#0E4A34] border border-[#B2DEC5]'
-                      : 'bg-rose-50/90 text-rose-800 border border-rose-200'
-                  }`}
+              {/* iOS 27 Switch + Prominent Glass Button */}
+              <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                <div className="flex items-center gap-2.5">
+                  <AppleSwitch
+                    id="siri-autosave-switch"
+                    checked={autoSaveAi}
+                    onChange={setAutoSaveAi}
+                    label="Auto-save immediately after Gemini fills fields"
+                  />
+                  <label
+                    htmlFor="siri-autosave-switch"
+                    onClick={() => setAutoSaveAi((v) => !v)}
+                    className="text-xs font-medium text-[var(--text-secondary)] cursor-pointer select-none"
+                  >
+                    Auto-save on parse
+                  </label>
+                </div>
+
+                <motion.button
+                  type="submit"
+                  whileHover={{ scale: 1.02 }}
+                  whileTap={{ scale: 0.95 }}
+                  transition={IOS_SPRING}
+                  disabled={aiParsing}
+                  className="min-h-[42px] px-5 py-2 rounded-full liquid-btn-primary text-[13.5px] font-semibold inline-flex items-center justify-center gap-2 transition-all disabled:opacity-60 cursor-pointer"
                 >
-                  {aiMessage.type === 'success' ? (
-                    <Check className="w-4 h-4 shrink-0 mt-0.5" />
+                  {aiParsing ? (
+                    <>
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                      <span>Analyzing...</span>
+                    </>
                   ) : (
-                    <X className="w-4 h-4 shrink-0 mt-0.5" />
+                    <>
+                      <Sparkles className="w-4 h-4" />
+                      <span>{autoSaveAi ? 'Log Day' : 'Fill Rings'}</span>
+                    </>
                   )}
-                  <span>{aiMessage.text}</span>
-                </motion.div>
-              )}
-            </AnimatePresence>
-          </form>
+                </motion.button>
+              </div>
+
+              <AnimatePresence>
+                {aiMessage && (
+                  <motion.div
+                    initial={{ opacity: 0, y: -6, scale: 0.98 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={{ opacity: 0, y: -4, scale: 0.98 }}
+                    transition={{ duration: 0.2, ease: IOS_EASE }}
+                    role="status"
+                    className={`p-3.5 rounded-[18px] text-xs font-medium flex items-start gap-2 ${
+                      aiMessage.type === 'success'
+                        ? 'bg-[#20C478]/14 text-[var(--text-accent)] border border-[#20C478]/30'
+                        : 'bg-rose-500/12 text-rose-600 dark:text-rose-300 border border-rose-500/30'
+                    }`}
+                  >
+                    {aiMessage.type === 'success' ? (
+                      <Check className="w-4 h-4 shrink-0 mt-0.5" />
+                    ) : (
+                      <X className="w-4 h-4 shrink-0 mt-0.5" />
+                    )}
+                    <span>{aiMessage.text}</span>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </form>
+          </div>
         </motion.section>
 
-        {/* Fast Tap-Button Manual Entry Form */}
+        {/* Manual Apple Health Vitals & Habit Rings Sheet */}
         <motion.section
-          initial={{ opacity: 0, y: 16 }}
+          initial={{ opacity: 0, y: 14 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.38, delay: 0.05, ease: EASE_OUT }}
-          className="liquid-glass rounded-[26px] overflow-hidden"
+          transition={{ duration: 0.36, delay: 0.04, ease: IOS_EASE }}
+          className="liquid-glass rounded-[30px] overflow-hidden"
         >
-          <div className="px-5 py-4 border-b border-[#14533C]/10 flex flex-wrap items-center justify-between gap-3">
+          {/* Sheet Header + Date Picker */}
+          <div className="px-5 sm:px-6 py-4 border-b border-[var(--glass-border-subtle)] flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 className="text-base font-semibold text-[#0E1F18]">
-                Manual Quick Entry
+              <h2 className="text-[16px] font-semibold text-[var(--text-primary)]">
+                Daily Vitals & Rings
               </h2>
-              <p className="text-xs text-[#4B665A] mt-0.5">
+              <p className="text-xs text-[var(--text-secondary)] mt-0.5">
                 {existingForDate
-                  ? `Editing saved entry for ${selectedDate} (${getWeekdayShort(selectedDate)})`
-                  : `New entry for ${selectedDate} (${getWeekdayShort(selectedDate)})`}
+                  ? `Editing saved check-in · ${formatShortDate(selectedDate)} (${getWeekdayShort(selectedDate)})`
+                  : `New check-in · ${formatShortDate(selectedDate)} (${getWeekdayShort(selectedDate)})`}
               </p>
             </div>
-            <div className="flex items-center gap-2">
+
+            <div className="relative">
               <label htmlFor="manual-date-picker" className="sr-only">
                 Select log date
               </label>
-              <div className="relative">
-                <Calendar className="w-4 h-4 text-[#14533C] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                <input
-                  id="manual-date-picker"
-                  type="date"
-                  value={selectedDate}
-                  onChange={(e) => {
-                    if (e.target.value) {
-                      onSelectDate(e.target.value);
-                      setSaveFeedback(null);
-                    }
-                  }}
-                  className="min-h-[40px] pl-9 pr-3 py-1.5 rounded-xl border border-white/90 bg-white/80 text-xs font-mono tabular-nums text-[#0E1F18] shadow-2xs focus:outline-none focus:ring-2 focus:ring-[#14533C]/40"
-                />
-              </div>
+              <Calendar className="w-3.5 h-3.5 text-[var(--text-accent)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                id="manual-date-picker"
+                type="date"
+                value={selectedDate}
+                onChange={(e) => {
+                  if (e.target.value) {
+                    onSelectDate(e.target.value);
+                    setSaveFeedback(null);
+                  }
+                }}
+                className="h-9 pl-8.5 pr-3 rounded-full ios-input text-xs font-semibold sf-rounded cursor-pointer"
+              />
             </div>
           </div>
 
-          {/* 7-Day Liquid Glass Sliding Pill Date Strip */}
-          <div className="px-5 pt-4 pb-2">
-            <div className="grid grid-cols-7 gap-1.5 p-1 rounded-2xl bg-[#DCEBE2]/55 border border-white/70">
+          {/* 7-Day Apple Calendar Week Scrubber */}
+          <div className="px-5 sm:px-6 pt-4 pb-1">
+            <div className="grid grid-cols-7 gap-1.5 p-1.5 rounded-[20px] ios-inset">
               {dateStrip.map((d) => {
                 const isSelected = d === selectedDate;
                 const hasEntry = loggedDatesSet.has(d);
-                const dayNum = d.slice(8, 10);
+                const dayNum = String(Number(d.slice(8, 10)));
                 return (
                   <motion.button
                     key={d}
                     type="button"
-                    whileTap={{ scale: 0.93 }}
-                    transition={APPLE_SPRING}
+                    whileTap={{ scale: 0.92 }}
+                    transition={IOS_SPRING}
                     onClick={() => {
                       onSelectDate(d);
                       setSaveFeedback(null);
                     }}
-                    className={`relative min-h-[52px] rounded-xl flex flex-col items-center justify-center transition-colors cursor-pointer ${
+                    className={`relative min-h-[54px] rounded-[15px] flex flex-col items-center justify-center transition-colors cursor-pointer ${
                       isSelected
                         ? 'text-white'
                         : hasEntry
-                          ? 'text-[#0F4934] hover:bg-white/60'
-                          : 'text-[#4C6559] hover:bg-white/50'
+                          ? 'text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]'
+                          : 'text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)]'
                     }`}
                   >
                     {isSelected && (
                       <motion.span
-                        layoutId="active-date-pill"
-                        transition={APPLE_SPRING}
+                        layoutId="ios27-date-scrubber"
+                        transition={IOS_SPRING}
                         aria-hidden="true"
-                        className="absolute inset-0 rounded-xl liquid-btn-primary"
+                        className="absolute inset-0 rounded-[15px] liquid-btn-primary"
                       />
                     )}
-                    <span className="relative z-10 text-[11px] opacity-85 leading-none">
+                    <span className="relative z-10 text-[10.5px] font-semibold uppercase tracking-wide opacity-80 leading-none">
                       {getWeekdayShort(d).slice(0, 2)}
                     </span>
-                    <span className="relative z-10 text-sm font-semibold font-mono tabular-nums mt-1 leading-none">
+                    <span className="relative z-10 text-[15px] font-bold sf-rounded mt-1 leading-none">
                       {dayNum}
                     </span>
-                    {hasEntry && !isSelected && (
-                      <span
-                        aria-hidden="true"
-                        className="relative z-10 w-3 h-[2px] rounded-full bg-[#14533C]/55 mt-1"
-                      />
-                    )}
+                    <span
+                      aria-hidden="true"
+                      className={`relative z-10 w-1.5 h-1.5 rounded-full mt-1 transition-opacity ${
+                        hasEntry
+                          ? isSelected
+                            ? 'bg-white opacity-95'
+                            : 'bg-[#20C478] opacity-90'
+                          : 'opacity-0'
+                      }`}
+                    />
                   </motion.button>
                 );
               })}
             </div>
           </div>
 
-          <form onSubmit={handleManualSave} className="p-5 space-y-5">
-            {/* Protein Intake */}
-            <div>
-              <div className="flex items-baseline justify-between mb-2">
-                <label
-                  htmlFor="protein-input"
-                  className="text-sm font-semibold text-[#0E1F18]"
-                >
-                  Protein Intake (g)
-                </label>
-                <span className="text-xs text-[#4B665A] tabular-nums">
-                  Target: 100 g/day
-                </span>
-              </div>
-              <div className="flex items-center gap-2">
-                <motion.button
-                  type="button"
-                  whileTap={{ scale: 0.92 }}
-                  transition={APPLE_SPRING}
-                  onClick={() => adjustProtein(-10)}
-                  aria-label="Decrease protein by 10g"
-                  className="min-h-[44px] min-w-[44px] rounded-xl border border-white/90 bg-white/80 hover:bg-white shadow-2xs flex items-center justify-center text-[#14533C] cursor-pointer"
-                >
-                  <Minus className="w-4 h-4" />
-                </motion.button>
-                <input
-                  id="protein-input"
-                  type="number"
-                  min={0}
-                  max={1000}
-                  step={1}
-                  value={form.proteinIntake}
-                  onChange={(e) =>
-                    setForm((prev) => ({
-                      ...prev,
-                      proteinIntake: e.target.value === '' ? 0 : Number(e.target.value),
-                    }))
-                  }
-                  className="flex-1 min-h-[44px] rounded-xl border border-[#C6DBD0] bg-white/85 px-3.5 text-base font-mono font-semibold tabular-nums text-[#0E1F18] focus:outline-none focus:ring-2 focus:ring-[#14533C]/40"
+          <form onSubmit={handleManualSave} className="p-5 sm:p-6 space-y-5">
+            {/* Protein Vital Card */}
+            <div className="rounded-[24px] ios-inset p-4 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <ActivityRing
+                    progress={proteinPct}
+                    size={46}
+                    strokeWidth={5}
+                    color="#20C478"
+                  >
+                    <Utensils className="w-4 h-4 text-[var(--text-accent)]" />
+                  </ActivityRing>
+                  <div>
+                    <label
+                      htmlFor="protein-input"
+                      className="text-xs font-semibold uppercase tracking-[0.06em] text-[var(--text-secondary)] block"
+                    >
+                      Protein Intake
+                    </label>
+                    <div className="flex items-baseline gap-1.5 mt-0.5">
+                      <input
+                        id="protein-input"
+                        type="number"
+                        min={0}
+                        max={1000}
+                        step={1}
+                        value={form.proteinIntake}
+                        onChange={(e) =>
+                          setForm((prev) => ({
+                            ...prev,
+                            proteinIntake: e.target.value === '' ? 0 : Number(e.target.value),
+                          }))
+                        }
+                        style={{
+                          width: `${Math.max(1.4, String(form.proteinIntake).length + 0.45)}ch`,
+                        }}
+                        className="bg-transparent text-2xl font-bold sf-rounded text-[var(--text-primary)] focus:outline-none border-b border-transparent focus:border-[var(--accent-primary)]"
+                      />
+                      <span className="text-sm font-semibold sf-rounded text-[var(--text-secondary)]">
+                        / {HABIT_TARGETS.proteinDailyGrams} g
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                <TactileStepper
+                  onDecrement={() => adjustProtein(-10)}
+                  onIncrement={() => adjustProtein(25)}
+                  decLabel="Decrease protein by 10g"
+                  incLabel="Increase protein by 25g"
+                  incText="+25g"
                 />
-                <motion.button
-                  type="button"
-                  whileTap={{ scale: 0.94 }}
-                  transition={APPLE_SPRING}
-                  onClick={() => adjustProtein(25)}
-                  className="min-h-[44px] px-3.5 rounded-xl bg-[#E0EFE6]/90 hover:bg-[#D2E7DA] border border-white/80 text-xs font-semibold font-mono text-[#14533C] whitespace-nowrap cursor-pointer"
-                >
-                  +25g
-                </motion.button>
               </div>
-              <div className="grid grid-cols-4 gap-2 mt-2">
+
+              <div className="grid grid-cols-4 gap-2">
                 {[80, 100, 120, 150].map((val) => {
                   const active = form.proteinIntake === val;
                   return (
@@ -597,12 +683,12 @@ export const QuickLogTab: React.FC<QuickLogTabProps> = ({
                       key={val}
                       type="button"
                       whileTap={{ scale: 0.94 }}
-                      transition={APPLE_SPRING}
+                      transition={IOS_SPRING}
                       onClick={() => setForm((prev) => ({ ...prev, proteinIntake: val }))}
-                      className={`min-h-[40px] rounded-xl text-xs font-mono font-semibold tabular-nums transition-all cursor-pointer ${
+                      className={`h-9 rounded-[12px] text-xs font-semibold sf-rounded transition-all cursor-pointer ${
                         active
                           ? 'liquid-btn-primary text-white'
-                          : 'bg-white/70 hover:bg-white border border-white/85 text-[#1E3B2E]'
+                          : 'bg-[var(--bg-elevated)] hover:bg-[var(--bg-elevated-strong)] border border-[var(--glass-border)] text-[var(--text-primary)]'
                       }`}
                     >
                       {val} g
@@ -612,121 +698,137 @@ export const QuickLogTab: React.FC<QuickLogTabProps> = ({
               </div>
             </div>
 
-            {/* 4 Core Yes/No Habit Tap Cards */}
+            {/* 2x2 Apple Fitness Daily Habit Rings */}
             <div>
-              <p className="text-sm font-semibold text-[#0E1F18] mb-2">
-                Daily Habits
-              </p>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div className="flex items-center justify-between mb-2.5 px-0.5">
+                <span className="text-xs font-semibold uppercase tracking-[0.06em] text-[var(--text-secondary)]">
+                  Daily Rings
+                </span>
+                <span className="text-xs font-semibold sf-rounded text-[var(--text-accent)]">
+                  {habitsCompletedToday} of 4 closed today
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {habitItems.map((item) => {
                   const active = form[item.key];
+                  const Icon = item.icon;
+                  const ringPct = Math.round((item.weekCount / item.weekGoal) * 100);
                   return (
-                    <motion.button
+                    <motion.div
                       key={item.key}
-                      type="button"
-                      whileHover={{ y: -1 }}
-                      whileTap={{ scale: 0.97 }}
-                      transition={APPLE_SPRING}
+                      whileHover={{ y: -1.5 }}
+                      transition={IOS_SPRING}
                       onClick={() =>
                         setForm((prev) => ({ ...prev, [item.key]: !prev[item.key] }))
                       }
-                      aria-pressed={active}
-                      className={`min-h-[60px] px-4 py-3 rounded-2xl text-left flex items-center justify-between gap-3 transition-all cursor-pointer ${
+                      className={`rounded-[22px] p-3.5 flex items-center justify-between gap-3 transition-all cursor-pointer select-none ${
                         active
-                          ? 'liquid-glass-emerald text-white'
-                          : 'bg-white/75 hover:bg-white border border-white/90 shadow-2xs text-[#0E1F18]'
+                          ? 'liquid-glass-tint border-[var(--accent-primary)]/40'
+                          : 'ios-inset hover:bg-[var(--bg-inset-hover)]'
                       }`}
                     >
-                      <div>
-                        <p className="text-sm font-semibold leading-tight">{item.label}</p>
-                        <p
-                          className={`text-xs mt-0.5 ${
-                            active ? 'text-[#C7E4D5]' : 'text-[#526D61]'
-                          }`}
+                      <div className="flex items-center gap-3 min-w-0">
+                        <ActivityRing
+                          progress={ringPct}
+                          size={42}
+                          strokeWidth={4.5}
+                          color={item.color}
                         >
-                          Goal: {item.goal}
-                        </p>
+                          <Icon className="w-3.5 h-3.5 text-[var(--text-primary)] opacity-80" />
+                        </ActivityRing>
+                        <div className="min-w-0">
+                          <p className="text-[14px] font-semibold text-[var(--text-primary)] truncate">
+                            {item.label}
+                          </p>
+                          <p className="text-[11.5px] text-[var(--text-secondary)] sf-rounded truncate">
+                            {item.weekCount}/{item.weekGoal} wk · {item.goalLabel}
+                          </p>
+                        </div>
                       </div>
-                      <motion.span
-                        key={active ? 'yes' : 'no'}
-                        initial={{ scale: 0.85, opacity: 0.7 }}
-                        animate={{ scale: 1, opacity: 1 }}
-                        transition={APPLE_SPRING}
-                        className={`text-xs font-semibold px-2.5 py-1 rounded-lg whitespace-nowrap shrink-0 inline-flex items-center gap-1 ${
-                          active
-                            ? 'bg-white/18 text-white'
-                            : 'bg-rose-50/90 text-rose-800 border border-rose-200/80'
-                        }`}
-                      >
-                        {active && <Check className="w-3 h-3" />}
-                        {active ? 'Yes' : 'No'}
-                      </motion.span>
-                    </motion.button>
+
+                      <div onClick={(e) => e.stopPropagation()}>
+                        <AppleSwitch
+                          checked={active}
+                          onChange={(next) =>
+                            setForm((prev) => ({ ...prev, [item.key]: next }))
+                          }
+                          label={item.label}
+                        />
+                      </div>
+                    </motion.div>
                   );
                 })}
               </div>
             </div>
 
-            {/* Sleep & Body Weight */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <div className="flex items-baseline justify-between mb-2">
-                  <label htmlFor="sleep-input" className="text-sm font-semibold text-[#0E1F18]">
-                    Sleep (hrs)
-                  </label>
-                  <span className="text-xs text-[#4B665A] tabular-nums">Target: 8.0 hrs</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <motion.button
-                    type="button"
-                    whileTap={{ scale: 0.92 }}
-                    transition={APPLE_SPRING}
-                    onClick={() => adjustSleep(-0.5)}
-                    aria-label="Decrease sleep by 0.5 hours"
-                    className="min-h-[44px] min-w-[44px] rounded-xl border border-white/90 bg-white/80 hover:bg-white shadow-2xs flex items-center justify-center text-[#14533C] cursor-pointer"
-                  >
-                    <Minus className="w-4 h-4" />
-                  </motion.button>
-                  <input
-                    id="sleep-input"
-                    type="number"
-                    min={0}
-                    max={24}
-                    step={0.5}
-                    value={form.sleepHours}
-                    onChange={(e) =>
-                      setForm((prev) => ({
-                        ...prev,
-                        sleepHours: e.target.value === '' ? 0 : Number(e.target.value),
-                      }))
-                    }
-                    className="flex-1 min-h-[44px] rounded-xl border border-[#C6DBD0] bg-white/85 px-3 text-base font-mono font-semibold tabular-nums text-[#0E1F18] focus:outline-none focus:ring-2 focus:ring-[#14533C]/40"
+            {/* Sleep & Body Weight Twin Vitals */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              {/* Sleep Card */}
+              <div className="rounded-[24px] ios-inset p-4 space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2.5">
+                    <ActivityRing
+                      progress={sleepPct}
+                      size={40}
+                      strokeWidth={4.5}
+                      color="#38BDF8"
+                      trackColor="rgba(56, 189, 248, 0.16)"
+                    >
+                      <Moon className="w-3.5 h-3.5 text-[#38BDF8]" />
+                    </ActivityRing>
+                    <div>
+                      <label
+                        htmlFor="sleep-input"
+                        className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[var(--text-secondary)] block"
+                      >
+                        Sleep
+                      </label>
+                      <div className="flex items-baseline gap-1">
+                        <input
+                          id="sleep-input"
+                          type="number"
+                          min={0}
+                          max={24}
+                          step={0.5}
+                          value={form.sleepHours}
+                          onChange={(e) =>
+                            setForm((prev) => ({
+                              ...prev,
+                              sleepHours: e.target.value === '' ? 0 : Number(e.target.value),
+                            }))
+                          }
+                          className="w-14 bg-transparent text-xl font-bold sf-rounded text-[var(--text-primary)] focus:outline-none"
+                        />
+                        <span className="text-xs font-semibold sf-rounded text-[var(--text-secondary)]">
+                          hrs
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <TactileStepper
+                    onDecrement={() => adjustSleep(-0.5)}
+                    onIncrement={() => adjustSleep(0.5)}
+                    decLabel="Decrease sleep by 0.5 hours"
+                    incLabel="Increase sleep by 0.5 hours"
                   />
-                  <motion.button
-                    type="button"
-                    whileTap={{ scale: 0.92 }}
-                    transition={APPLE_SPRING}
-                    onClick={() => adjustSleep(0.5)}
-                    aria-label="Increase sleep by 0.5 hours"
-                    className="min-h-[44px] min-w-[44px] rounded-xl border border-white/90 bg-white/80 hover:bg-white shadow-2xs flex items-center justify-center text-[#14533C] cursor-pointer"
-                  >
-                    <Plus className="w-4 h-4" />
-                  </motion.button>
                 </div>
-                <div className="grid grid-cols-4 gap-1.5 mt-2">
+
+                <div className="grid grid-cols-4 gap-1.5">
                   {[7.0, 8.0, 8.5, 9.0].map((hrs) => {
                     const active = form.sleepHours === hrs;
                     return (
                       <motion.button
                         key={hrs}
                         type="button"
-                        whileTap={{ scale: 0.94 }}
-                        transition={APPLE_SPRING}
+                        whileTap={{ scale: 0.93 }}
+                        transition={IOS_SPRING}
                         onClick={() => setForm((prev) => ({ ...prev, sleepHours: hrs }))}
-                        className={`min-h-[36px] rounded-xl text-xs font-mono font-semibold tabular-nums transition-all cursor-pointer ${
+                        className={`h-8 rounded-[10px] text-[11.5px] font-semibold sf-rounded transition-all cursor-pointer ${
                           active
                             ? 'liquid-btn-primary text-white'
-                            : 'bg-white/70 hover:bg-white border border-white/85 text-[#1E3B2E]'
+                            : 'bg-[var(--bg-elevated)] border border-[var(--glass-border)] text-[var(--text-primary)]'
                         }`}
                       >
                         {hrs.toFixed(1)}h
@@ -736,64 +838,73 @@ export const QuickLogTab: React.FC<QuickLogTabProps> = ({
                 </div>
               </div>
 
-              <div>
-                <div className="flex items-baseline justify-between mb-2">
-                  <label htmlFor="weight-input" className="text-sm font-semibold text-[#0E1F18]">
-                    Body Weight (kg)
-                  </label>
-                  {lastRecordedWeight !== null ? (
-                    <button
-                      type="button"
-                      onClick={() => setWeightText(lastRecordedWeight.toFixed(1))}
-                      className="text-xs font-medium text-[#14533C] hover:underline cursor-pointer tabular-nums"
-                    >
-                      Use last ({lastRecordedWeight.toFixed(1)} kg)
-                    </button>
-                  ) : (
-                    <span className="text-xs text-[#4B665A]">Optional</span>
-                  )}
-                </div>
-                <div className="flex items-center gap-2">
-                  <motion.button
-                    type="button"
-                    whileTap={{ scale: 0.92 }}
-                    transition={APPLE_SPRING}
-                    onClick={() => adjustWeight(-0.1)}
-                    aria-label="Decrease weight by 0.1 kg"
-                    className="min-h-[44px] min-w-[44px] rounded-xl border border-white/90 bg-white/80 hover:bg-white shadow-2xs flex items-center justify-center text-[#14533C] cursor-pointer"
-                  >
-                    <Minus className="w-4 h-4" />
-                  </motion.button>
-                  <input
-                    id="weight-input"
-                    type="number"
-                    min={20}
-                    max={350}
-                    step={0.1}
-                    placeholder="e.g. 95.5"
-                    value={weightText}
-                    onChange={(e) => setWeightText(e.target.value)}
-                    className="flex-1 min-h-[44px] rounded-xl border border-[#C6DBD0] bg-white/85 px-3 text-base font-mono font-semibold tabular-nums text-[#0E1F18] placeholder:text-[#829C8F] placeholder:font-normal focus:outline-none focus:ring-2 focus:ring-[#14533C]/40"
+              {/* Body Weight Card */}
+              <div className="rounded-[24px] ios-inset p-4 flex flex-col justify-between space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2.5">
+                    <span className="w-10 h-10 rounded-full bg-[#A855F7]/15 text-[#A855F7] flex items-center justify-center shrink-0">
+                      <Weight className="w-4 h-4" />
+                    </span>
+                    <div>
+                      <label
+                        htmlFor="weight-input"
+                        className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[var(--text-secondary)] block"
+                      >
+                        Body Weight
+                      </label>
+                      <div className="flex items-baseline gap-1">
+                        <input
+                          id="weight-input"
+                          type="number"
+                          min={20}
+                          max={350}
+                          step={0.1}
+                          placeholder="—"
+                          value={weightText}
+                          onChange={(e) => setWeightText(e.target.value)}
+                          className="w-18 bg-transparent text-xl font-bold sf-rounded text-[var(--text-primary)] placeholder:text-[var(--text-tertiary)] focus:outline-none"
+                        />
+                        <span className="text-xs font-semibold sf-rounded text-[var(--text-secondary)]">
+                          kg
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <TactileStepper
+                    onDecrement={() => adjustWeight(-0.1)}
+                    onIncrement={() => adjustWeight(0.1)}
+                    decLabel="Decrease weight by 0.1 kg"
+                    incLabel="Increase weight by 0.1 kg"
                   />
+                </div>
+
+                {lastRecordedWeight !== null ? (
                   <motion.button
                     type="button"
-                    whileTap={{ scale: 0.92 }}
-                    transition={APPLE_SPRING}
-                    onClick={() => adjustWeight(0.1)}
-                    aria-label="Increase weight by 0.1 kg"
-                    className="min-h-[44px] min-w-[44px] rounded-xl border border-white/90 bg-white/80 hover:bg-white shadow-2xs flex items-center justify-center text-[#14533C] cursor-pointer"
+                    whileTap={{ scale: 0.96 }}
+                    transition={IOS_SPRING}
+                    onClick={() => setWeightText(lastRecordedWeight.toFixed(1))}
+                    className="h-8 px-3 rounded-[10px] bg-[var(--bg-elevated)] border border-[var(--glass-border)] text-[11.5px] font-semibold sf-rounded text-[var(--text-accent)] hover:bg-[var(--bg-elevated-strong)] transition-colors cursor-pointer"
                   >
-                    <Plus className="w-4 h-4" />
+                    Use Last Recorded ({lastRecordedWeight.toFixed(1)} kg)
                   </motion.button>
-                </div>
+                ) : (
+                  <p className="text-[11.5px] text-[var(--text-tertiary)]">
+                    Optional morning fasted weigh-in
+                  </p>
+                )}
               </div>
             </div>
 
-            {/* Notes Fields */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
-              <div>
-                <label htmlFor="gym-notes" className="block text-xs font-semibold text-[#233B30] mb-1.5">
-                  Gym Notes / Workout
+            {/* iOS Inset Grouped Notes */}
+            <div className="rounded-[22px] ios-inset divide-y divide-[var(--glass-border-subtle)] overflow-hidden">
+              <div className="px-4 py-2.5 flex items-center gap-3">
+                <label
+                  htmlFor="gym-notes"
+                  className="w-28 text-xs font-semibold text-[var(--text-secondary)] shrink-0"
+                >
+                  Workout
                 </label>
                 <input
                   id="gym-notes"
@@ -801,14 +912,17 @@ export const QuickLogTab: React.FC<QuickLogTabProps> = ({
                   maxLength={BLUEPRINT_LIMITS.GYM_NOTES_MAX}
                   value={form.gymNotes}
                   onChange={(e) => setForm((prev) => ({ ...prev, gymNotes: e.target.value }))}
-                  placeholder="e.g. Legs, Push day, or Rest day"
-                  className="w-full min-h-[42px] rounded-xl border border-[#C6DBD0] bg-white/85 px-3.5 text-sm text-[#0E1F18] placeholder:text-[#829C8F] focus:outline-none focus:ring-2 focus:ring-[#14533C]/40"
+                  placeholder="Legs, Push day, or Recovery"
+                  className="flex-1 bg-transparent py-1 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-tertiary)] focus:outline-none"
                 />
               </div>
 
-              <div>
-                <label htmlFor="typing-notes" className="block text-xs font-semibold text-[#233B30] mb-1.5">
-                  Typing WPM / Notes
+              <div className="px-4 py-2.5 flex items-center gap-3">
+                <label
+                  htmlFor="typing-notes"
+                  className="w-28 text-xs font-semibold text-[var(--text-secondary)] shrink-0"
+                >
+                  Typing WPM
                 </label>
                 <input
                   id="typing-notes"
@@ -816,25 +930,28 @@ export const QuickLogTab: React.FC<QuickLogTabProps> = ({
                   maxLength={BLUEPRINT_LIMITS.TYPING_NOTES_MAX}
                   value={form.typingNotes}
                   onChange={(e) => setForm((prev) => ({ ...prev, typingNotes: e.target.value }))}
-                  placeholder="e.g. 40 WPM English test, 89%"
-                  className="w-full min-h-[42px] rounded-xl border border-[#C6DBD0] bg-white/85 px-3.5 text-sm text-[#0E1F18] placeholder:text-[#829C8F] focus:outline-none focus:ring-2 focus:ring-[#14533C]/40"
+                  placeholder="42 WPM · 96% accuracy"
+                  className="flex-1 bg-transparent py-1 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-tertiary)] focus:outline-none"
                 />
               </div>
-            </div>
 
-            <div>
-              <label htmlFor="general-notes" className="block text-xs font-semibold text-[#233B30] mb-1.5">
-                General Notes / Other Habits
-              </label>
-              <input
-                id="general-notes"
-                type="text"
-                maxLength={BLUEPRINT_LIMITS.GENERAL_NOTES_MAX}
-                value={form.generalNotes}
-                onChange={(e) => setForm((prev) => ({ ...prev, generalNotes: e.target.value }))}
-                placeholder="Workshops, travel, recovery notes, or reflections"
-                className="w-full min-h-[42px] rounded-xl border border-[#C6DBD0] bg-white/85 px-3.5 text-sm text-[#0E1F18] placeholder:text-[#829C8F] focus:outline-none focus:ring-2 focus:ring-[#14533C]/40"
-              />
+              <div className="px-4 py-2.5 flex items-center gap-3">
+                <label
+                  htmlFor="general-notes"
+                  className="w-28 text-xs font-semibold text-[var(--text-secondary)] shrink-0"
+                >
+                  Reflection
+                </label>
+                <input
+                  id="general-notes"
+                  type="text"
+                  maxLength={BLUEPRINT_LIMITS.GENERAL_NOTES_MAX}
+                  value={form.generalNotes}
+                  onChange={(e) => setForm((prev) => ({ ...prev, generalNotes: e.target.value }))}
+                  placeholder="Energy, focus, travel, or notes"
+                  className="flex-1 bg-transparent py-1 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-tertiary)] focus:outline-none"
+                />
+              </div>
             </div>
 
             <AnimatePresence>
@@ -843,12 +960,12 @@ export const QuickLogTab: React.FC<QuickLogTabProps> = ({
                   initial={{ opacity: 0, y: -6, scale: 0.98 }}
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   exit={{ opacity: 0, y: -4, scale: 0.98 }}
-                  transition={{ duration: 0.2, ease: EASE_OUT }}
+                  transition={{ duration: 0.2, ease: IOS_EASE }}
                   role="status"
-                  className={`p-3.5 rounded-2xl text-xs font-medium flex items-center gap-2 ${
+                  className={`p-3.5 rounded-[18px] text-xs font-medium flex items-center gap-2 ${
                     saveFeedback.type === 'success'
-                      ? 'bg-[#E2F4EA]/90 text-[#0E4A34] border border-[#B2DEC5]'
-                      : 'bg-rose-50/90 text-rose-800 border border-rose-200'
+                      ? 'bg-[#20C478]/14 text-[var(--text-accent)] border border-[#20C478]/30'
+                      : 'bg-rose-500/12 text-rose-600 dark:text-rose-300 border border-rose-500/30'
                   }`}
                 >
                   {saveFeedback.type === 'success' ? (
@@ -865,20 +982,20 @@ export const QuickLogTab: React.FC<QuickLogTabProps> = ({
               type="submit"
               whileHover={{ scale: 1.01 }}
               whileTap={{ scale: 0.975 }}
-              transition={APPLE_SPRING}
+              transition={IOS_SPRING}
               disabled={saving}
-              className="w-full min-h-[50px] px-5 py-3 rounded-2xl liquid-btn-primary text-white text-sm font-semibold transition-all disabled:opacity-60 flex items-center justify-center gap-2 cursor-pointer"
+              className="w-full min-h-[52px] px-5 py-3 rounded-[20px] liquid-btn-primary text-white text-[15px] font-semibold transition-all disabled:opacity-60 flex items-center justify-center gap-2 cursor-pointer"
             >
               {saving ? (
                 <>
                   <Loader2 className="w-4 h-4 animate-spin" />
-                  <span>Saving...</span>
+                  <span>Saving Check-In...</span>
                 </>
               ) : (
                 <span>
                   {existingForDate
-                    ? `Update Log (${formatShortDate(selectedDate)})`
-                    : `Save Daily Log (${formatShortDate(selectedDate)})`}
+                    ? `Update Check-In · ${formatShortDate(selectedDate)}`
+                    : `Save Check-In · ${formatShortDate(selectedDate)}`}
                 </span>
               )}
             </motion.button>
@@ -886,33 +1003,76 @@ export const QuickLogTab: React.FC<QuickLogTabProps> = ({
         </motion.section>
       </div>
 
-      {/* Right Column: Recent Entries & Optional Spreadsheet Import */}
+      {/* Right Column: 3D Parallax Today Ring Card + Recent Check-Ins */}
       <aside className="lg:col-span-5 space-y-6">
+        {/* 3D Spatial Parallax Daily Snapshot */}
+        <ParallaxCard
+          intensity={5.5}
+          className="liquid-glass-emerald text-white rounded-[30px] p-6 relative overflow-hidden"
+        >
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -top-16 -right-16 w-52 h-52 rounded-full bg-[#38BDF8]/20 blur-3xl"
+          />
+
+          <div className="relative z-10 flex items-center justify-between gap-4">
+            <div>
+              <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#BDF5DA]">
+                Active Day Snapshot
+              </p>
+              <p className="sf-rounded text-3xl font-bold mt-1">
+                {form.proteinIntake}g{' '}
+                <span className="text-base font-medium text-white/75">protein</span>
+              </p>
+              <p className="text-xs text-white/75 mt-1 sf-rounded">
+                {form.sleepHours.toFixed(1)}h sleep · {habitsCompletedToday}/4 habits closed
+                {weightText ? ` · ${weightText} kg` : ''}
+              </p>
+            </div>
+
+            <ParallaxDepth depth={26}>
+              <div className="rounded-[22px] bg-white/12 border border-white/22 p-3 backdrop-blur-xl">
+                <ActivityRing
+                  progress={Math.round((proteinPct + sleepPct + habitsCompletedToday * 25) / 3)}
+                  size={62}
+                  strokeWidth={6}
+                  color="#34E89E"
+                  trackColor="rgba(255,255,255,0.16)"
+                >
+                  <span className="sf-rounded text-xs font-bold text-white">
+                    {Math.round((proteinPct + sleepPct + habitsCompletedToday * 25) / 3)}%
+                  </span>
+                </ActivityRing>
+              </div>
+            </ParallaxDepth>
+          </div>
+        </ParallaxCard>
+
         {!dataLoading && dailyLogs.length === 0 && (
           <motion.section
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.35, delay: 0.06, ease: EASE_OUT }}
-            className="liquid-glass-tint rounded-[24px] p-5"
+            transition={{ duration: 0.35, delay: 0.05, ease: IOS_EASE }}
+            className="liquid-glass-tint rounded-[26px] p-5"
           >
-            <div className="flex items-start gap-3">
-              <div className="w-10 h-10 rounded-2xl liquid-btn-primary text-white flex items-center justify-center shrink-0">
+            <div className="flex items-start gap-3.5">
+              <div className="w-10 h-10 rounded-[14px] liquid-btn-primary text-white flex items-center justify-center shrink-0">
                 <Database className="w-5 h-5" />
               </div>
               <div className="flex-1 min-w-0">
-                <h3 className="text-sm font-bold text-[#0E3F2D]">
+                <h3 className="text-sm font-bold text-[var(--text-primary)]">
                   Import Your Spreadsheet Baseline
                 </h3>
-                <p className="text-xs text-[#2B4B3C] mt-1 leading-relaxed">
-                  Bring in your 15 days of logs (Nov 14 – Nov 28, 2026) and your Nov 15 baseline body measurements with one click, or start logging fresh today.
+                <p className="text-xs text-[var(--text-secondary)] mt-1 leading-relaxed">
+                  Load your 15 days of logs (Nov 14 – Nov 28, 2026) and baseline body atlas measurements in one tap.
                 </p>
                 <motion.button
                   type="button"
                   whileTap={{ scale: 0.96 }}
-                  transition={APPLE_SPRING}
+                  transition={IOS_SPRING}
                   onClick={handleImportClick}
                   disabled={importing}
-                  className="mt-3.5 min-h-[42px] px-4 py-2 rounded-xl liquid-btn-primary text-white text-xs font-semibold inline-flex items-center gap-2 transition-colors disabled:opacity-60 cursor-pointer"
+                  className="mt-3.5 min-h-[40px] px-4 py-2 rounded-full liquid-btn-primary text-white text-xs font-semibold inline-flex items-center gap-2 disabled:opacity-60 cursor-pointer"
                 >
                   {importing ? (
                     <>
@@ -928,70 +1088,96 @@ export const QuickLogTab: React.FC<QuickLogTabProps> = ({
           </motion.section>
         )}
 
+        {/* Recent Check-Ins Feed */}
         <motion.section
-          initial={{ opacity: 0, y: 16 }}
+          initial={{ opacity: 0, y: 14 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.38, delay: 0.08, ease: EASE_OUT }}
-          className="liquid-glass rounded-[26px] overflow-hidden"
+          transition={{ duration: 0.36, delay: 0.06, ease: IOS_EASE }}
+          className="liquid-glass rounded-[30px] overflow-hidden"
         >
-          <div className="px-5 py-4 border-b border-[#14533C]/10 flex items-center justify-between">
-            <h3 className="text-sm font-semibold text-[#0E1F18]">Recent Entries</h3>
-            <span className="text-xs text-[#4B665A] tabular-nums">
-              {dailyLogs.length} {dailyLogs.length === 1 ? 'day' : 'days'} saved
+          <div className="px-5 py-4 border-b border-[var(--glass-border-subtle)] flex items-center justify-between">
+            <h3 className="text-[15px] font-semibold text-[var(--text-primary)]">
+              Recent Check-Ins
+            </h3>
+            <span className="text-xs font-medium sf-rounded text-[var(--text-secondary)]">
+              {dailyLogs.length} {dailyLogs.length === 1 ? 'day' : 'days'}
             </span>
           </div>
 
           {dataLoading ? (
             <div className="p-5 space-y-3">
               {[1, 2, 3].map((i) => (
-                <div key={i} className="h-14 rounded-2xl bg-white/60 animate-pulse" />
+                <div key={i} className="h-14 rounded-2xl ios-inset animate-pulse" />
               ))}
             </div>
           ) : dailyLogs.length === 0 ? (
-            <div className="p-6 text-center">
-              <p className="text-sm font-medium text-[#223B30]">No daily logs yet</p>
-              <p className="text-xs text-[#546E62] mt-1">
-                Use the AI box or tap buttons to record your first entry.
+            <div className="p-7 text-center">
+              <p className="text-sm font-semibold text-[var(--text-primary)]">
+                No check-ins yet
+              </p>
+              <p className="text-xs text-[var(--text-secondary)] mt-1">
+                Use the Apple Intelligence bar or rings to record your first day.
               </p>
             </div>
           ) : (
-            <ul className="divide-y divide-[#14533C]/8">
-              {dailyLogs.slice(0, 6).map((log) => {
+            <ul className="divide-y divide-[var(--glass-border-subtle)]">
+              {dailyLogs.slice(0, 7).map((log) => {
                 const isSelected = log.date === selectedDate;
+                const closedCount = [
+                  log.gymAttended,
+                  log.cardioCompleted,
+                  log.typingClass,
+                  log.impulseControl,
+                ].filter(Boolean).length;
+                const dayScore = Math.min(
+                  100,
+                  Math.round(
+                    ((Math.min(1, log.proteinIntake / 100) +
+                      Math.min(1, log.sleepHours / 8) +
+                      closedCount / 4) /
+                      3) *
+                      100
+                  )
+                );
+
                 return (
                   <li key={log.id}>
                     <motion.button
                       type="button"
                       whileTap={{ scale: 0.985 }}
-                      transition={APPLE_SPRING}
+                      transition={IOS_SPRING}
                       onClick={() => {
                         onSelectDate(log.date);
                         setSaveFeedback(null);
                       }}
                       className={`w-full px-5 py-3.5 text-left transition-colors flex items-center justify-between gap-3 cursor-pointer ${
                         isSelected
-                          ? 'bg-[#DFF0E6]/75'
-                          : 'hover:bg-white/65'
+                          ? 'bg-[#20C478]/12'
+                          : 'hover:bg-[var(--bg-inset)]'
                       }`}
                     >
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-2 text-sm font-semibold text-[#0E1F18]">
-                          <span className="font-mono tabular-nums">{log.date}</span>
-                          <span className="text-xs font-normal text-[#526D61]">
-                            {getWeekdayShort(log.date)}
-                          </span>
+                      <div className="flex items-center gap-3.5 min-w-0">
+                        <ActivityRing
+                          progress={dayScore}
+                          size={38}
+                          strokeWidth={4}
+                          color={dayScore >= 85 ? '#20C478' : '#38BDF8'}
+                        />
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-2 text-sm font-semibold text-[var(--text-primary)]">
+                            <span className="sf-rounded">{formatShortDate(log.date)}</span>
+                            <span className="text-xs font-normal text-[var(--text-secondary)]">
+                              {getWeekdayShort(log.date)}
+                            </span>
+                          </div>
+                          <p className="text-xs text-[var(--text-secondary)] mt-0.5 sf-rounded truncate">
+                            {log.proteinIntake}g protein · {log.sleepHours.toFixed(1)}h sleep
+                            {log.bodyWeight !== null ? ` · ${log.bodyWeight.toFixed(1)} kg` : ''}
+                          </p>
                         </div>
-                        <p className="text-xs text-[#435E52] mt-1 tabular-nums truncate">
-                          {log.proteinIntake}g protein · {log.sleepHours.toFixed(1)}h sleep
-                          {log.bodyWeight !== null ? ` · ${log.bodyWeight.toFixed(1)} kg` : ''}
-                        </p>
-                        <p className="text-xs text-[#5D766A] mt-0.5 truncate">
-                          Gym: {log.gymAttended ? 'Yes' : 'No'} · Cardio:{' '}
-                          {log.cardioCompleted ? 'Yes' : 'No'} · Impulse:{' '}
-                          {log.impulseControl ? 'Yes' : 'No'}
-                        </p>
                       </div>
-                      <span className="min-w-[36px] min-h-[36px] rounded-xl border border-white/90 bg-white/80 shadow-2xs flex items-center justify-center text-[#14533C] shrink-0">
+
+                      <span className="w-8 h-8 rounded-full ios-inset flex items-center justify-center text-[var(--text-accent)] shrink-0">
                         <Pencil className="w-3.5 h-3.5" />
                       </span>
                     </motion.button>

@@ -18,10 +18,14 @@ import {
   ChevronDown,
   ChevronUp,
   Download,
+  Moon,
   Pencil,
   Plus,
   Search,
+  ShieldCheck,
   Trash2,
+  Utensils,
+  Weight,
   X,
 } from 'lucide-react';
 import {
@@ -39,6 +43,14 @@ import {
   type BodyMeasurementInput,
   type DailyLog,
 } from '../types/tracker';
+import {
+  ActivityRing,
+  IOS_EASE,
+  IOS_SPRING,
+  ParallaxCard,
+  ParallaxDepth,
+  SegmentedGlass,
+} from './AppleUI';
 
 interface DashboardTabProps {
   dailyLogs: DailyLog[];
@@ -48,18 +60,11 @@ interface DashboardTabProps {
   onSaveMeasurement: (input: BodyMeasurementInput) => Promise<void>;
   onDeleteMeasurement: (date: string) => Promise<void>;
   onGoToQuickLog: () => void;
+  theme?: 'light' | 'dark';
 }
 
 type HistoryFilter = 'all' | 'gym' | 'cardio' | 'protein100' | 'impulse';
-
-const APPLE_SPRING = {
-  type: 'spring' as const,
-  stiffness: 460,
-  damping: 34,
-  mass: 0.85,
-};
-
-const EASE_OUT = [0.16, 1, 0.3, 1] as const;
+type BodySiteKey = 'neck' | 'shoulders' | 'chest' | 'biceps' | 'waist' | 'thighs' | 'calves';
 
 function createEmptyMeasurement(
   nextCheckIn: number,
@@ -81,6 +86,23 @@ function createEmptyMeasurement(
   };
 }
 
+const BODY_SITES: {
+  key: BodySiteKey;
+  label: string;
+  side: 'left' | 'right';
+  cx: number;
+  cy: number;
+  lowerIsBetter?: boolean;
+}[] = [
+  { key: 'neck', label: 'Neck', side: 'left', cx: 110, cy: 56 },
+  { key: 'biceps', label: 'Biceps', side: 'left', cx: 64, cy: 112 },
+  { key: 'waist', label: 'Waist (Navel)', side: 'left', cx: 110, cy: 152, lowerIsBetter: true },
+  { key: 'thighs', label: 'Thighs', side: 'left', cx: 92, cy: 222 },
+  { key: 'shoulders', label: 'Shoulders', side: 'right', cx: 146, cy: 84 },
+  { key: 'chest', label: 'Chest', side: 'right', cx: 110, cy: 108 },
+  { key: 'calves', label: 'Calves', side: 'right', cx: 128, cy: 286 },
+];
+
 export const DashboardTab: React.FC<DashboardTabProps> = ({
   dailyLogs,
   measurements,
@@ -89,7 +111,9 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
   onSaveMeasurement,
   onDeleteMeasurement,
   onGoToQuickLog,
+  theme = 'light',
 }) => {
+  const isDark = theme === 'dark';
   const analytics = useMemo(() => computeAnalytics(dailyLogs), [dailyLogs]);
   const measurementSummary = useMemo(
     () => computeMeasurementSummary(measurements),
@@ -134,16 +158,17 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
     () => [
       { habit: 'Gym', pct: Math.round(analytics.gymRate * 10) / 10 },
       { habit: 'Cardio', pct: Math.round(analytics.cardioRate * 10) / 10 },
-      { habit: 'Typing Class', pct: Math.round(analytics.typingRate * 10) / 10 },
-      { habit: 'Impulse Control', pct: Math.round(analytics.impulseRate * 10) / 10 },
+      { habit: 'Typing', pct: Math.round(analytics.typingRate * 10) / 10 },
+      { habit: 'Impulse', pct: Math.round(analytics.impulseRate * 10) / 10 },
       {
-        habit: 'Protein (100g+)',
+        habit: '100g+ Protein',
         pct: Math.round(analytics.proteinGoalHitRate * 10) / 10,
       },
     ],
     [analytics]
   );
 
+  const [activeBodySite, setActiveBodySite] = useState<BodySiteKey | null>('waist');
   const [showMeasForm, setShowMeasForm] = useState(false);
   const [measForm, setMeasForm] = useState<BodyMeasurementInput>(() =>
     createEmptyMeasurement(
@@ -185,6 +210,11 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
     [measurements]
   );
   const baselineWaist = sortedMeasurementsAsc.length > 0 ? sortedMeasurementsAsc[0].waist : null;
+  const latestMeas = sortedMeasurementsAsc[sortedMeasurementsAsc.length - 1] ?? null;
+  const prevMeas =
+    sortedMeasurementsAsc.length >= 2
+      ? sortedMeasurementsAsc[sortedMeasurementsAsc.length - 2]
+      : sortedMeasurementsAsc[0] ?? null;
 
   const openNewMeasurementForm = () => {
     const latest = sortedMeasurementsAsc[sortedMeasurementsAsc.length - 1];
@@ -246,213 +276,323 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
     { key: 'neck', label: 'Neck', unit: 'in' },
   ];
 
-  const glassTooltipStyle = {
-    backgroundColor: 'rgba(255, 255, 255, 0.92)',
-    backdropFilter: 'blur(16px)',
-    border: '1px solid rgba(20, 83, 60, 0.16)',
-    borderRadius: '14px',
-    boxShadow: '0 10px 26px -10px rgba(10, 44, 31, 0.2)',
+  const axisColor = isDark ? '#8EA89B' : '#557063';
+  const gridColor = isDark ? 'rgba(255,255,255,0.08)' : 'rgba(16,74,52,0.08)';
+  const glassTooltipStyle: React.CSSProperties = {
+    backgroundColor: isDark ? 'rgba(18, 30, 25, 0.90)' : 'rgba(255, 255, 255, 0.92)',
+    backdropFilter: 'blur(20px)',
+    border: isDark
+      ? '1px solid rgba(195, 255, 225, 0.22)'
+      : '1px solid rgba(255, 255, 255, 0.95)',
+    borderRadius: '16px',
+    boxShadow: '0 14px 32px -10px rgba(0, 0, 0, 0.28)',
+    color: isDark ? '#F3FAF6' : '#0B1913',
     fontSize: '12px',
+    fontWeight: 600,
+  };
+
+  const renderBodyCallout = (site: (typeof BODY_SITES)[number]) => {
+    const isActive = activeBodySite === site.key;
+    const val = latestMeas ? latestMeas[site.key] : null;
+    const prevVal = prevMeas ? prevMeas[site.key] : null;
+    const delta =
+      val !== null && prevVal !== null ? Math.round((val - prevVal) * 10) / 10 : null;
+    const deltaPositiveForGoal =
+      delta !== null && delta !== 0
+        ? site.lowerIsBetter
+          ? delta < 0
+          : delta > 0
+        : true;
+
+    return (
+      <motion.button
+        key={site.key}
+        type="button"
+        whileHover={{ scale: 1.015 }}
+        whileTap={{ scale: 0.98 }}
+        transition={IOS_SPRING}
+        onPointerEnter={() => setActiveBodySite(site.key)}
+        onClick={() => setActiveBodySite(site.key)}
+        className={`w-full text-left rounded-[20px] p-3.5 transition-all cursor-pointer ${
+          isActive
+            ? 'liquid-glass-tint border-[var(--accent-primary)]/45 shadow-sm'
+            : 'ios-inset hover:bg-[var(--bg-inset-hover)]'
+        }`}
+      >
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-xs font-semibold text-[var(--text-secondary)]">
+            {site.label}
+          </span>
+          {delta !== null && (
+            <span
+              className={`text-[11px] font-bold sf-rounded px-2 py-0.5 rounded-full ${
+                delta === 0
+                  ? 'ios-inset text-[var(--text-secondary)]'
+                  : deltaPositiveForGoal
+                    ? 'bg-[#20C478]/16 text-[var(--text-accent)]'
+                    : 'bg-amber-500/15 text-amber-600 dark:text-amber-300'
+              }`}
+            >
+              {delta > 0 ? `+${delta.toFixed(1)}` : delta.toFixed(1)} in
+            </span>
+          )}
+        </div>
+        <div className="flex items-baseline justify-between mt-1">
+          <span className="text-xl font-bold sf-rounded text-[var(--text-primary)]">
+            {val !== null ? `${val.toFixed(1)} in` : '—'}
+          </span>
+          {prevVal !== null && sortedMeasurementsAsc.length >= 2 && (
+            <span className="text-[11px] sf-rounded text-[var(--text-tertiary)]">
+              prev {prevVal.toFixed(1)}
+            </span>
+          )}
+        </div>
+      </motion.button>
+    );
   };
 
   return (
     <div className="space-y-6">
-      {/* Top Action Header with Export to CSV */}
-      <div className="liquid-glass rounded-[26px] px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h2 className="text-lg font-bold text-[#0E1F18] tracking-tight">
-            Daily Habit & Fitness Dashboard
-          </h2>
-          <p className="text-xs text-[#4B665A] mt-0.5 tabular-nums">
-            {dailyLogs.length > 0
-              ? `${dailyLogs.length} logged days · ${formatShortDate(chronologicalLogs[0].date)} – ${formatShortDate(chronologicalLogs[chronologicalLogs.length - 1].date)}`
-              : 'Charts, bi-weekly body measurements, and CSV exports'}
-          </p>
-        </div>
+      {/* Top Action Bar with Export Pills */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-xs font-medium text-[var(--text-secondary)] sf-rounded">
+          {dailyLogs.length > 0
+            ? `${dailyLogs.length} logged days · ${formatShortDate(chronologicalLogs[0].date)} to ${formatShortDate(chronologicalLogs[chronologicalLogs.length - 1].date)}`
+            : 'Apple Health trajectory charts, 3D body atlas, and CSV snapshots'}
+        </p>
 
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2">
           <motion.button
             type="button"
             whileHover={{ scale: 1.02 }}
-            whileTap={{ scale: 0.96 }}
-            transition={APPLE_SPRING}
+            whileTap={{ scale: 0.95 }}
+            transition={IOS_SPRING}
             onClick={() => exportDailyLogsToCsv(dailyLogs)}
             disabled={dailyLogs.length === 0}
-            className="min-h-[42px] px-4 py-2 rounded-2xl liquid-btn-primary text-white text-xs font-semibold inline-flex items-center gap-2 transition-colors disabled:opacity-50 whitespace-nowrap cursor-pointer"
+            className="h-9 px-4 rounded-full liquid-btn-primary text-white text-xs font-semibold inline-flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
           >
-            <Download className="w-4 h-4" />
-            <span>Export to CSV</span>
+            <Download className="w-3.5 h-3.5" />
+            <span>Export Daily CSV</span>
           </motion.button>
 
           {measurements.length > 0 && (
             <motion.button
               type="button"
               whileHover={{ scale: 1.02 }}
-              whileTap={{ scale: 0.96 }}
-              transition={APPLE_SPRING}
+              whileTap={{ scale: 0.95 }}
+              transition={IOS_SPRING}
               onClick={() => exportMeasurementsToCsv(measurements)}
-              className="min-h-[42px] px-3.5 py-2 rounded-2xl border border-white/90 bg-white/80 hover:bg-white shadow-2xs text-[#14533C] text-xs font-semibold inline-flex items-center gap-2 transition-colors whitespace-nowrap cursor-pointer"
+              className="h-9 px-4 rounded-full liquid-glass text-[var(--text-primary)] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
             >
-              <Download className="w-4 h-4" />
-              <span>Measurements CSV</span>
+              <Download className="w-3.5 h-3.5 text-[var(--text-accent)]" />
+              <span>Body Atlas CSV</span>
             </motion.button>
           )}
         </div>
       </div>
 
-      {/* 4 Executive Overview Glass KPIs */}
+      {/* 4 Spatial Parallax Overview Ring Tiles */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
         {[
           {
             label: 'Avg Daily Protein',
             value: `${Math.round(analytics.avgProtein)} g`,
-            sub: 'Target: 100 g / day',
+            sub: 'Goal 100 g / day',
+            pct: Math.min(100, Math.round(analytics.avgProtein)),
+            color: '#20C478',
+            icon: Utensils,
           },
           {
             label: 'Impulse Control',
-            value: `${analytics.impulseRate.toFixed(1)}%`,
-            sub: `${analytics.impulseCount} / ${analytics.daysLogged} days controlled`,
+            value: `${analytics.impulseRate.toFixed(0)}%`,
+            sub: `${analytics.impulseCount}/${analytics.daysLogged} clean days`,
+            pct: Math.round(analytics.impulseRate),
+            color: '#F59E0B',
+            icon: ShieldCheck,
           },
           {
-            label: 'Avg Sleep',
-            value: `${analytics.avgSleep.toFixed(1)} hrs`,
-            sub: 'Target: 8.0 hrs / night',
+            label: 'Restorative Sleep',
+            value: `${analytics.avgSleep.toFixed(1)} hr`,
+            sub: 'Goal 8.0 hr / night',
+            pct: Math.min(100, Math.round((analytics.avgSleep / 8) * 100)),
+            color: '#38BDF8',
+            icon: Moon,
           },
           {
-            label: 'Latest Body Weight',
+            label: 'Latest Weight',
             value:
               analytics.weightSummary.latestWeight !== null
                 ? `${analytics.weightSummary.latestWeight.toFixed(1)} kg`
                 : '—',
             sub: analytics.weightSummary.latestDate
-              ? `As of ${formatShortDate(analytics.weightSummary.latestDate)}`
-              : 'Not recorded yet',
+              ? `Logged ${formatShortDate(analytics.weightSummary.latestDate)}`
+              : 'No weigh-in yet',
+            pct: analytics.weightSummary.latestWeight !== null ? 88 : 0,
+            color: '#A855F7',
+            icon: Weight,
           },
-        ].map((card, idx) => (
-          <motion.div
-            key={card.label}
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            whileHover={{ y: -2 }}
-            transition={{ duration: 0.3, delay: idx * 0.03, ease: EASE_OUT }}
-            className="liquid-glass-tint rounded-[22px] p-4"
-          >
-            <p className="text-xs font-semibold text-[#14533C]">{card.label}</p>
-            <p className="text-2xl font-bold font-mono tabular-nums text-[#0C2218] mt-1">
-              {card.value}
-            </p>
-            <p className="text-xs text-[#426052] mt-0.5 tabular-nums">{card.sub}</p>
-          </motion.div>
-        ))}
+        ].map((card, idx) => {
+          const Icon = card.icon;
+          return (
+            <motion.div
+              key={card.label}
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.3, delay: idx * 0.03, ease: IOS_EASE }}
+            >
+              <ParallaxCard
+                intensity={4.5}
+                className="liquid-glass rounded-[26px] p-4.5 h-full flex flex-col justify-between"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] font-semibold uppercase tracking-[0.05em] text-[var(--text-secondary)] truncate">
+                    {card.label}
+                  </span>
+                  <ActivityRing
+                    progress={card.pct}
+                    size={36}
+                    strokeWidth={4}
+                    color={card.color}
+                  >
+                    <Icon className="w-3.5 h-3.5 text-[var(--text-primary)] opacity-80" />
+                  </ActivityRing>
+                </div>
+
+                <div className="mt-2">
+                  <p className="text-[26px] font-bold sf-rounded text-[var(--text-primary)] leading-tight">
+                    {card.value}
+                  </p>
+                  <p className="text-xs text-[var(--text-secondary)] mt-0.5 sf-rounded truncate">
+                    {card.sub}
+                  </p>
+                </div>
+              </ParallaxCard>
+            </motion.div>
+          );
+        })}
       </div>
 
-      {/* 4 Interactive Charts */}
+      {/* 4 Apple Health Interactive Charts */}
       {dailyLogs.length === 0 ? (
-        <div className="liquid-glass rounded-[26px] p-8 text-center">
-          <p className="text-sm font-semibold text-[#0E1F18]">
-            Charts will appear once you have logged at least one day
+        <div className="liquid-glass rounded-[30px] p-8 text-center">
+          <p className="text-sm font-semibold text-[var(--text-primary)]">
+            Health charts appear as soon as your first day is logged
           </p>
           <motion.button
             type="button"
             whileTap={{ scale: 0.96 }}
-            transition={APPLE_SPRING}
+            transition={IOS_SPRING}
             onClick={onGoToQuickLog}
-            className="mt-4 min-h-[42px] px-4 py-2 rounded-2xl liquid-btn-primary text-white text-xs font-semibold cursor-pointer"
+            className="mt-4 min-h-[42px] px-5 py-2 rounded-full liquid-btn-primary text-white text-xs font-semibold cursor-pointer"
           >
             Log First Entry
           </motion.button>
         </div>
       ) : (
         <section className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-          {/* 1. Daily Protein Intake Bar Chart */}
+          {/* 1. Daily Protein Intake */}
           <motion.div
-            initial={{ opacity: 0, y: 14 }}
+            initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.35, ease: EASE_OUT }}
-            className="liquid-glass rounded-[26px] p-5"
+            transition={{ duration: 0.35, ease: IOS_EASE }}
+            className="liquid-glass rounded-[30px] p-5 sm:p-6"
           >
-            <div className="mb-4">
-              <h3 className="text-sm font-bold text-[#14533C]">Daily Protein Intake (g)</h3>
-              <p className="text-xs text-[#4B665A] tabular-nums">
-                Average: {Math.round(analytics.avgProtein)}g · Target: 100g/day
-              </p>
+            <div className="flex items-baseline justify-between mb-4">
+              <div>
+                <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[var(--text-secondary)]">
+                  Nutrition
+                </p>
+                <h3 className="text-base font-bold text-[var(--text-primary)]">
+                  Daily Protein Intake
+                </h3>
+              </div>
+              <span className="text-sm font-bold sf-rounded text-[var(--text-accent)]">
+                {Math.round(analytics.avgProtein)} g avg
+              </span>
             </div>
-            <div className="h-60 w-full">
+            <div className="h-60 w-full sf-rounded">
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={proteinChartData} margin={{ top: 8, right: 8, left: -16, bottom: 0 }}>
+                <BarChart data={proteinChartData} margin={{ top: 8, right: 8, left: -18, bottom: 0 }}>
                   <defs>
-                    <linearGradient id="proteinBarGrad" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#1A6E50" stopOpacity={0.95} />
-                      <stop offset="100%" stopColor="#0E4431" stopOpacity={0.88} />
+                    <linearGradient id="iosProteinGrad" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="#30D158" stopOpacity={0.95} />
+                      <stop offset="100%" stopColor="#12945B" stopOpacity={0.82} />
                     </linearGradient>
                   </defs>
-                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(20,83,60,0.09)" vertical={false} />
+                  <CartesianGrid strokeDasharray="3 3" stroke={gridColor} vertical={false} />
                   <XAxis
                     dataKey="dateLabel"
-                    tick={{ fontSize: 11, fill: '#486256' }}
+                    tick={{ fontSize: 11, fill: axisColor }}
                     tickLine={false}
-                    axisLine={{ stroke: 'rgba(20,83,60,0.14)' }}
+                    axisLine={false}
                   />
                   <YAxis
-                    tick={{ fontSize: 11, fill: '#486256' }}
+                    tick={{ fontSize: 11, fill: axisColor }}
                     tickLine={false}
                     axisLine={false}
                   />
                   <Tooltip
+                    cursor={{ fill: isDark ? 'rgba(255,255,255,0.04)' : 'rgba(20,150,96,0.06)', radius: 8 }}
                     contentStyle={glassTooltipStyle}
                     formatter={(val) => [`${val} g`, 'Protein']}
                   />
                   <ReferenceLine
                     y={HABIT_TARGETS.proteinDailyGrams}
-                    stroke="#0F513B"
-                    strokeDasharray="4 4"
+                    stroke="#20C478"
+                    strokeDasharray="5 5"
                     strokeWidth={1.5}
                   />
                   <Bar
                     dataKey="protein"
-                    fill="url(#proteinBarGrad)"
-                    radius={[6, 6, 0, 0]}
-                    maxBarSize={28}
+                    fill="url(#iosProteinGrad)"
+                    radius={[8, 8, 3, 3]}
+                    maxBarSize={26}
                   />
                 </BarChart>
               </ResponsiveContainer>
             </div>
           </motion.div>
 
-          {/* 2. Body Weight Trend Line Chart */}
+          {/* 2. Body Weight Trajectory */}
           <motion.div
-            initial={{ opacity: 0, y: 14 }}
+            initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.35, delay: 0.05, ease: EASE_OUT }}
-            className="liquid-glass rounded-[26px] p-5"
+            transition={{ duration: 0.35, delay: 0.04, ease: IOS_EASE }}
+            className="liquid-glass rounded-[30px] p-5 sm:p-6"
           >
-            <div className="mb-4">
-              <h3 className="text-sm font-bold text-[#14533C]">Body Weight Trend (kg)</h3>
-              <p className="text-xs text-[#4B665A] tabular-nums">
-                {analytics.weightSummary.startingWeight !== null &&
-                analytics.weightSummary.latestWeight !== null
-                  ? `Tracked from ${analytics.weightSummary.startingWeight.toFixed(1)} kg to ${analytics.weightSummary.latestWeight.toFixed(1)} kg`
-                  : 'Log body weight to view trend'}
-              </p>
+            <div className="flex items-baseline justify-between mb-4">
+              <div>
+                <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[var(--text-secondary)]">
+                  Body Mass
+                </p>
+                <h3 className="text-base font-bold text-[var(--text-primary)]">
+                  Weight Trajectory
+                </h3>
+              </div>
+              {analytics.weightSummary.latestWeight !== null && (
+                <span className="text-sm font-bold sf-rounded text-[#A855F7]">
+                  {analytics.weightSummary.latestWeight.toFixed(1)} kg
+                </span>
+              )}
             </div>
-            <div className="h-60 w-full">
+            <div className="h-60 w-full sf-rounded">
               {weightChartData.length === 0 ? (
-                <div className="h-full flex items-center justify-center text-xs text-[#5E776B]">
-                  No weight entries recorded yet.
+                <div className="h-full flex items-center justify-center text-xs text-[var(--text-secondary)]">
+                  No weigh-ins recorded yet.
                 </div>
               ) : (
                 <ResponsiveContainer width="100%" height="100%">
-                  <LineChart data={weightChartData} margin={{ top: 8, right: 12, left: -12, bottom: 0 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="rgba(20,83,60,0.09)" />
+                  <LineChart data={weightChartData} margin={{ top: 8, right: 12, left: -14, bottom: 0 }}>
+                    <CartesianGrid strokeDasharray="3 3" stroke={gridColor} vertical={false} />
                     <XAxis
                       dataKey="dateLabel"
-                      tick={{ fontSize: 11, fill: '#486256' }}
+                      tick={{ fontSize: 11, fill: axisColor }}
                       tickLine={false}
-                      axisLine={{ stroke: 'rgba(20,83,60,0.14)' }}
+                      axisLine={false}
                     />
                     <YAxis
-                      domain={['dataMin - 1', 'dataMax + 1']}
-                      tick={{ fontSize: 11, fill: '#486256' }}
+                      domain={['dataMin - 0.8', 'dataMax + 0.8']}
+                      tick={{ fontSize: 11, fill: axisColor }}
                       tickLine={false}
                       axisLine={false}
                       tickFormatter={(v) => Number(v).toFixed(1)}
@@ -464,10 +604,10 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
                     <Line
                       type="monotone"
                       dataKey="weight"
-                      stroke="#14533C"
-                      strokeWidth={2.75}
-                      dot={{ r: 3.5, fill: '#14533C', strokeWidth: 2, stroke: '#FFFFFF' }}
-                      activeDot={{ r: 5.5, fill: '#0E3F2D', stroke: '#FFFFFF', strokeWidth: 2 }}
+                      stroke="#A855F7"
+                      strokeWidth={3}
+                      dot={{ r: 3.5, fill: '#A855F7', strokeWidth: 2, stroke: isDark ? '#0B1611' : '#FFFFFF' }}
+                      activeDot={{ r: 6, fill: '#A855F7', stroke: '#FFFFFF', strokeWidth: 2 }}
                     />
                   </LineChart>
                 </ResponsiveContainer>
@@ -475,115 +615,130 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
             </div>
           </motion.div>
 
-          {/* 3. Daily Sleep Duration Area Chart */}
+          {/* 3. Sleep Duration */}
           <motion.div
-            initial={{ opacity: 0, y: 14 }}
+            initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.35, delay: 0.08, ease: EASE_OUT }}
-            className="liquid-glass rounded-[26px] p-5"
+            transition={{ duration: 0.35, delay: 0.07, ease: IOS_EASE }}
+            className="liquid-glass rounded-[30px] p-5 sm:p-6"
           >
-            <div className="mb-4">
-              <h3 className="text-sm font-bold text-[#14533C]">Daily Sleep Duration (hrs)</h3>
-              <p className="text-xs text-[#4B665A] tabular-nums">
-                Average: {analytics.avgSleep.toFixed(1)} hrs/night · Target: 8.0 hrs
-              </p>
+            <div className="flex items-baseline justify-between mb-4">
+              <div>
+                <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[var(--text-secondary)]">
+                  Recovery
+                </p>
+                <h3 className="text-base font-bold text-[var(--text-primary)]">
+                  Restorative Sleep
+                </h3>
+              </div>
+              <span className="text-sm font-bold sf-rounded text-[#38BDF8]">
+                {analytics.avgSleep.toFixed(1)} hr avg
+              </span>
             </div>
-            <div className="h-60 w-full">
+            <div className="h-60 w-full sf-rounded">
               <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={sleepChartData} margin={{ top: 8, right: 8, left: -18, bottom: 0 }}>
+                <AreaChart data={sleepChartData} margin={{ top: 8, right: 8, left: -20, bottom: 0 }}>
                   <defs>
-                    <linearGradient id="sleepAreaGrad" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#1B7554" stopOpacity={0.38} />
-                      <stop offset="100%" stopColor="#1B7554" stopOpacity={0.04} />
+                    <linearGradient id="iosSleepGrad" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="#38BDF8" stopOpacity={0.42} />
+                      <stop offset="100%" stopColor="#38BDF8" stopOpacity={0.02} />
                     </linearGradient>
                   </defs>
-                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(20,83,60,0.09)" vertical={false} />
+                  <CartesianGrid strokeDasharray="3 3" stroke={gridColor} vertical={false} />
                   <XAxis
                     dataKey="dateLabel"
-                    tick={{ fontSize: 11, fill: '#486256' }}
+                    tick={{ fontSize: 11, fill: axisColor }}
                     tickLine={false}
-                    axisLine={{ stroke: 'rgba(20,83,60,0.14)' }}
+                    axisLine={false}
                   />
                   <YAxis
                     domain={[0, 12]}
-                    tick={{ fontSize: 11, fill: '#486256' }}
+                    tick={{ fontSize: 11, fill: axisColor }}
                     tickLine={false}
                     axisLine={false}
                   />
                   <Tooltip
                     contentStyle={glassTooltipStyle}
-                    formatter={(val) => [`${Number(val).toFixed(1)} hrs`, 'Sleep']}
+                    formatter={(val) => [`${Number(val).toFixed(1)} hr`, 'Sleep']}
                   />
                   <ReferenceLine
                     y={HABIT_TARGETS.sleepDailyHours}
-                    stroke="#0F513B"
-                    strokeDasharray="4 4"
+                    stroke="#38BDF8"
+                    strokeDasharray="5 5"
                     strokeWidth={1.5}
                   />
                   <Area
                     type="monotone"
                     dataKey="sleep"
-                    stroke="#14533C"
-                    strokeWidth={2.25}
-                    fill="url(#sleepAreaGrad)"
+                    stroke="#38BDF8"
+                    strokeWidth={2.75}
+                    fill="url(#iosSleepGrad)"
                   />
                 </AreaChart>
               </ResponsiveContainer>
             </div>
           </motion.div>
 
-          {/* 4. Habit Adherence Breakdown Horizontal Bar Chart */}
+          {/* 4. Habit Adherence Breakdown */}
           <motion.div
-            initial={{ opacity: 0, y: 14 }}
+            initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.35, delay: 0.11, ease: EASE_OUT }}
-            className="liquid-glass rounded-[26px] p-5"
+            transition={{ duration: 0.35, delay: 0.1, ease: IOS_EASE }}
+            className="liquid-glass rounded-[30px] p-5 sm:p-6"
           >
-            <div className="mb-4">
-              <h3 className="text-sm font-bold text-[#14533C]">Habit Adherence Breakdown (%)</h3>
-              <p className="text-xs text-[#4B665A] tabular-nums">
-                Share of {analytics.daysLogged} logged days meeting each habit
-              </p>
+            <div className="flex items-baseline justify-between mb-4">
+              <div>
+                <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[var(--text-secondary)]">
+                  Consistency
+                </p>
+                <h3 className="text-base font-bold text-[var(--text-primary)]">
+                  Ring Closure Rates
+                </h3>
+              </div>
+              <span className="text-xs font-semibold sf-rounded text-[var(--text-secondary)]">
+                {analytics.daysLogged} days
+              </span>
             </div>
-            <div className="h-60 w-full">
+            <div className="h-60 w-full sf-rounded">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart
                   data={adherenceChartData}
                   layout="vertical"
-                  margin={{ top: 4, right: 16, left: 20, bottom: 0 }}
+                  margin={{ top: 4, right: 16, left: 16, bottom: 0 }}
                 >
                   <defs>
-                    <linearGradient id="adherenceBarGrad" x1="0" y1="0" x2="1" y2="0">
-                      <stop offset="0%" stopColor="#0E4431" stopOpacity={0.92} />
-                      <stop offset="100%" stopColor="#1E7B5A" stopOpacity={0.95} />
+                    <linearGradient id="iosAdherenceGrad" x1="0" y1="0" x2="1" y2="0">
+                      <stop offset="0%" stopColor="#149660" stopOpacity={0.9} />
+                      <stop offset="100%" stopColor="#34E89E" stopOpacity={0.98} />
                     </linearGradient>
                   </defs>
-                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(20,83,60,0.09)" horizontal={false} />
+                  <CartesianGrid strokeDasharray="3 3" stroke={gridColor} horizontal={false} />
                   <XAxis
                     type="number"
                     domain={[0, 100]}
                     tickFormatter={(v) => `${v}%`}
-                    tick={{ fontSize: 11, fill: '#486256' }}
+                    tick={{ fontSize: 11, fill: axisColor }}
                     tickLine={false}
-                    axisLine={{ stroke: 'rgba(20,83,60,0.14)' }}
+                    axisLine={false}
                   />
                   <YAxis
                     type="category"
                     dataKey="habit"
-                    width={100}
-                    tick={{ fontSize: 11, fill: '#142920', fontWeight: 500 }}
+                    width={96}
+                    tick={{ fontSize: 11.5, fill: axisColor, fontWeight: 600 }}
                     tickLine={false}
                     axisLine={false}
                   />
                   <Tooltip
+                    cursor={{ fill: isDark ? 'rgba(255,255,255,0.04)' : 'rgba(20,150,96,0.06)' }}
                     contentStyle={glassTooltipStyle}
                     formatter={(val) => [`${val}%`, 'Adherence']}
                   />
                   <Bar
                     dataKey="pct"
-                    fill="url(#adherenceBarGrad)"
-                    radius={[0, 6, 6, 0]}
-                    barSize={20}
+                    fill="url(#iosAdherenceGrad)"
+                    radius={[0, 9, 9, 0]}
+                    barSize={18}
                   />
                 </BarChart>
               </ResponsiveContainer>
@@ -592,106 +747,69 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
         </section>
       )}
 
-      {/* Bi-Weekly Body Measurements Tracker */}
-      <section className="liquid-glass rounded-[26px] overflow-hidden">
-        <div className="px-5 py-4 border-b border-[#14533C]/10 flex flex-wrap items-center justify-between gap-3">
+      {/* 3D Spatial Parallax Anatomical Body Atlas & Bi-Weekly Check-Ins */}
+      <section className="liquid-glass rounded-[32px] overflow-hidden">
+        <div className="px-6 py-5 border-b border-[var(--glass-border-subtle)] flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h3 className="text-base font-bold text-[#14533C]">
-              Bi-Weekly Body Measurements Tracker
+            <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--text-accent)]">
+              Anthropometric Body Atlas
+            </p>
+            <h3 className="text-lg font-bold text-[var(--text-primary)]">
+              Bi-Weekly Circumference & Composition
             </h3>
-            <p className="text-xs text-[#4B665A] mt-0.5">
-              Anthropometric circumference & body composition log every 2 weeks.
-            </p>
           </div>
-          <motion.button
-            type="button"
-            whileHover={{ scale: 1.02 }}
-            whileTap={{ scale: 0.96 }}
-            transition={APPLE_SPRING}
-            onClick={openNewMeasurementForm}
-            className="min-h-[42px] px-4 py-2 rounded-2xl liquid-btn-primary text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
-          >
-            <Plus className="w-4 h-4" />
-            <span>Log Check-In</span>
-          </motion.button>
+
+          {!showMeasForm && (
+            <motion.button
+              layoutId="ios27-measurement-morph"
+              type="button"
+              whileHover={{ scale: 1.02 }}
+              whileTap={{ scale: 0.95 }}
+              transition={IOS_SPRING}
+              onClick={openNewMeasurementForm}
+              className="h-10 px-4.5 rounded-full liquid-btn-primary text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <Plus className="w-4 h-4" />
+              <span>Log Check-In</span>
+            </motion.button>
+          )}
         </div>
 
-        {/* 6-Column Measurement KPI Strip */}
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 bg-[#DFEFE5]/65 border-b border-[#14533C]/10 divide-y sm:divide-y-0 sm:divide-x divide-[#14533C]/10">
-          <div className="p-3.5">
-            <p className="text-[11px] font-semibold text-[#14533C]">Current Weight</p>
-            <p className="text-base font-bold font-mono tabular-nums text-[#0C2218] mt-0.5">
-              {measurementSummary.currentWeight !== null
-                ? `${measurementSummary.currentWeight.toFixed(1)} kg`
-                : '—'}
-            </p>
-          </div>
-          <div className="p-3.5">
-            <p className="text-[11px] font-semibold text-[#14533C]">Total Weight Change</p>
-            <p className="text-base font-bold font-mono tabular-nums text-[#0C2218] mt-0.5">
-              {measurementSummary.totalWeightChange !== null
-                ? `${measurementSummary.totalWeightChange > 0 ? '+' : ''}${measurementSummary.totalWeightChange.toFixed(1)} kg`
-                : '—'}
-            </p>
-          </div>
-          <div className="p-3.5">
-            <p className="text-[11px] font-semibold text-[#14533C]">Current Waist</p>
-            <p className="text-base font-bold font-mono tabular-nums text-[#0C2218] mt-0.5">
-              {measurementSummary.currentWaist !== null
-                ? `${measurementSummary.currentWaist.toFixed(1)} in`
-                : '—'}
-            </p>
-          </div>
-          <div className="p-3.5">
-            <p className="text-[11px] font-semibold text-[#14533C]">Total Waist Change</p>
-            <p className="text-base font-bold font-mono tabular-nums text-[#0C2218] mt-0.5">
-              {measurementSummary.totalWaistChange !== null
-                ? `${measurementSummary.totalWaistChange > 0 ? '+' : ''}${measurementSummary.totalWaistChange.toFixed(1)} in`
-                : '—'}
-            </p>
-          </div>
-          <div className="p-3.5">
-            <p className="text-[11px] font-semibold text-[#14533C]">Check-Ins Completed</p>
-            <p className="text-base font-bold font-mono tabular-nums text-[#0C2218] mt-0.5">
-              {measurementSummary.checkInsCompleted}
-            </p>
-          </div>
-          <div className="p-3.5">
-            <p className="text-[11px] font-semibold text-[#14533C]">Next Due</p>
-            <p className="text-base font-bold font-mono tabular-nums text-[#0C2218] mt-0.5">
-              {measurementSummary.nextMeasurementDue ?? '—'}
-            </p>
-          </div>
-        </div>
-
-        {/* Smooth Inline Measurement Form */}
+        {/* In-Place Morphing Glass Measurement Sheet */}
         <AnimatePresence>
           {showMeasForm && (
             <motion.form
-              initial={{ opacity: 0, y: -8 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -8 }}
-              transition={{ duration: 0.22, ease: EASE_OUT }}
+              layoutId="ios27-measurement-morph"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={IOS_SPRING}
               onSubmit={handleSaveMeasurementSubmit}
-              className="p-5 bg-white/70 border-b border-[#14533C]/10 space-y-4"
+              className="m-5 p-5 sm:p-6 rounded-[26px] liquid-glass-optical space-y-4"
             >
               <div className="flex items-center justify-between">
-                <h4 className="text-sm font-bold text-[#14533C]">
-                  Record Bi-Weekly Measurement Check-In
-                </h4>
-                <button
+                <div>
+                  <h4 className="text-base font-bold text-[var(--text-primary)]">
+                    Record Bi-Weekly Body Check-In
+                  </h4>
+                  <p className="text-xs text-[var(--text-secondary)]">
+                    Morning fasted measurements · inches & kilograms
+                  </p>
+                </div>
+                <motion.button
                   type="button"
+                  whileTap={{ scale: 0.9 }}
                   onClick={() => setShowMeasForm(false)}
                   aria-label="Close measurement form"
-                  className="min-w-[36px] min-h-[36px] rounded-xl hover:bg-[#E2EFE7] flex items-center justify-center text-[#354E42] cursor-pointer"
+                  className="w-8 h-8 rounded-full ios-inset flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
                 >
                   <X className="w-4 h-4" />
-                </button>
+                </motion.button>
               </div>
 
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-[#233B30] mb-1">
+                  <label className="block text-[11px] font-semibold uppercase tracking-wide text-[var(--text-secondary)] mb-1">
                     Date
                   </label>
                   <input
@@ -699,11 +817,11 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
                     required
                     value={measForm.date}
                     onChange={(e) => setMeasForm((prev) => ({ ...prev, date: e.target.value }))}
-                    className="w-full min-h-[40px] rounded-xl border border-[#C6DBD0] bg-white/90 px-2.5 text-xs font-mono"
+                    className="w-full h-10 rounded-[12px] ios-input px-2.5 text-xs font-semibold sf-rounded"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-[#233B30] mb-1">
+                  <label className="block text-[11px] font-semibold uppercase tracking-wide text-[var(--text-secondary)] mb-1">
                     Check-In #
                   </label>
                   <input
@@ -718,12 +836,12 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
                         checkInNumber: Number(e.target.value) || 1,
                       }))
                     }
-                    className="w-full min-h-[40px] rounded-xl border border-[#C6DBD0] bg-white/90 px-2.5 text-sm font-mono tabular-nums"
+                    className="w-full h-10 rounded-[12px] ios-input px-3 text-sm font-bold sf-rounded"
                   />
                 </div>
                 {numericMeasFields.map((f) => (
                   <div key={f.key}>
-                    <label className="block text-xs font-semibold text-[#233B30] mb-1">
+                    <label className="block text-[11px] font-semibold uppercase tracking-wide text-[var(--text-secondary)] mb-1">
                       {f.label} ({f.unit})
                     </label>
                     <input
@@ -739,44 +857,44 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
                           [f.key]: Number(e.target.value),
                         }))
                       }
-                      className="w-full min-h-[40px] rounded-xl border border-[#C6DBD0] bg-white/90 px-2.5 text-sm font-mono tabular-nums"
+                      className="w-full h-10 rounded-[12px] ios-input px-3 text-sm font-bold sf-rounded"
                     />
                   </div>
                 ))}
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-[#233B30] mb-1">
-                  Progress / Notes
+                <label className="block text-[11px] font-semibold uppercase tracking-wide text-[var(--text-secondary)] mb-1">
+                  Check-In Notes
                 </label>
                 <input
                   type="text"
                   maxLength={BLUEPRINT_LIMITS.MEASUREMENT_NOTES_MAX}
                   value={measForm.notes}
                   onChange={(e) => setMeasForm((prev) => ({ ...prev, notes: e.target.value }))}
-                  placeholder="e.g. Morning fasted baseline measurements"
-                  className="w-full min-h-[40px] rounded-xl border border-[#C6DBD0] bg-white/90 px-3 text-sm"
+                  placeholder="Morning fasted check-in, posture, hydration notes"
+                  className="w-full h-10 rounded-[12px] ios-input px-3.5 text-sm"
                 />
               </div>
 
               {measError && (
-                <p className="text-xs text-rose-700 font-medium">{measError}</p>
+                <p className="text-xs text-rose-500 font-medium">{measError}</p>
               )}
 
-              <div className="flex items-center justify-end gap-2.5">
+              <div className="flex items-center justify-end gap-2.5 pt-1">
                 <button
                   type="button"
                   onClick={() => setShowMeasForm(false)}
-                  className="min-h-[40px] px-4 py-2 rounded-xl border border-[#C6DBD0] bg-white/90 text-xs font-semibold text-[#2B4338] cursor-pointer"
+                  className="h-10 px-4 rounded-full ios-inset text-xs font-semibold text-[var(--text-primary)] cursor-pointer"
                 >
                   Cancel
                 </button>
                 <motion.button
                   type="submit"
                   whileTap={{ scale: 0.96 }}
-                  transition={APPLE_SPRING}
+                  transition={IOS_SPRING}
                   disabled={measSaving}
-                  className="min-h-[40px] px-5 py-2 rounded-xl liquid-btn-primary text-white text-xs font-semibold disabled:opacity-60 cursor-pointer"
+                  className="h-10 px-5 rounded-full liquid-btn-primary text-white text-xs font-semibold disabled:opacity-60 cursor-pointer"
                 >
                   {measSaving ? 'Saving...' : 'Save Check-In'}
                 </motion.button>
@@ -785,58 +903,199 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
           )}
         </AnimatePresence>
 
-        {/* Measurement History Table */}
-        {sortedMeasurementsAsc.length === 0 ? (
-          <div className="p-6 text-center text-xs text-[#4B665A]">
-            No body measurements logged yet. Tap <strong>Log Check-In</strong> to record your baseline.
+        {/* 6-Column Summary Strip */}
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 ios-inset border-y border-[var(--glass-border-subtle)] divide-y sm:divide-y-0 sm:divide-x divide-[var(--glass-border-subtle)]">
+          {[
+            {
+              label: 'Current Weight',
+              val:
+                measurementSummary.currentWeight !== null
+                  ? `${measurementSummary.currentWeight.toFixed(1)} kg`
+                  : '—',
+            },
+            {
+              label: 'Weight Delta',
+              val:
+                measurementSummary.totalWeightChange !== null
+                  ? `${measurementSummary.totalWeightChange > 0 ? '+' : ''}${measurementSummary.totalWeightChange.toFixed(1)} kg`
+                  : '—',
+            },
+            {
+              label: 'Current Waist',
+              val:
+                measurementSummary.currentWaist !== null
+                  ? `${measurementSummary.currentWaist.toFixed(1)} in`
+                  : '—',
+            },
+            {
+              label: 'Waist Delta',
+              val:
+                measurementSummary.totalWaistChange !== null
+                  ? `${measurementSummary.totalWaistChange > 0 ? '+' : ''}${measurementSummary.totalWaistChange.toFixed(1)} in`
+                  : '—',
+            },
+            {
+              label: 'Check-Ins',
+              val: `${measurementSummary.checkInsCompleted}`,
+            },
+            {
+              label: 'Next Due',
+              val: measurementSummary.nextMeasurementDue
+                ? formatShortDate(measurementSummary.nextMeasurementDue)
+                : '—',
+            },
+          ].map((stat) => (
+            <div key={stat.label} className="p-4">
+              <p className="text-[11px] font-semibold text-[var(--text-secondary)]">
+                {stat.label}
+              </p>
+              <p className="text-base font-bold sf-rounded text-[var(--text-primary)] mt-0.5">
+                {stat.val}
+              </p>
+            </div>
+          ))}
+        </div>
+
+        {/* Interactive 3D Spatial Anatomical Body Atlas */}
+        <div className="p-5 sm:p-7 grid grid-cols-1 md:grid-cols-12 gap-5 items-center">
+          {/* Left Callouts */}
+          <div className="md:col-span-4 space-y-2.5 order-2 md:order-1">
+            {BODY_SITES.filter((s) => s.side === 'left').map(renderBodyCallout)}
           </div>
-        ) : (
-          <div className="overflow-x-auto">
+
+          {/* Center 3D Parallax Silhouette Stage */}
+          <div className="md:col-span-4 order-1 md:order-2">
+            <ParallaxCard
+              intensity={6.5}
+              className="rounded-[28px] ios-inset p-5 flex flex-col items-center justify-center relative overflow-hidden"
+            >
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_35%,rgba(32,196,120,0.16),transparent_70%)]"
+              />
+              <ParallaxDepth depth={22} className="relative z-10">
+                <svg
+                  viewBox="0 0 220 340"
+                  className="w-48 sm:w-52 h-auto mx-auto overflow-visible"
+                  role="img"
+                  aria-label="Interactive anatomical measurement map"
+                >
+                  {/* Anatomical Silhouette */}
+                  <g
+                    fill={isDark ? 'rgba(52, 232, 158, 0.11)' : 'rgba(20, 150, 96, 0.12)'}
+                    stroke={isDark ? 'rgba(52, 232, 158, 0.48)' : 'rgba(20, 150, 96, 0.45)'}
+                    strokeWidth="1.6"
+                  >
+                    {/* Head */}
+                    <circle cx="110" cy="30" r="17" />
+                    {/* Torso & Limbs */}
+                    <path
+                      d="M98 48 L122 48 L125 60 L156 72 C164 76 168 84 166 96 L158 156 C156 162 149 162 147 156 L146 104 L137 104 L132 152 L138 186 L132 254 L128 314 C127 321 117 321 116 314 L113 248 L110 202 L107 248 L104 314 C103 321 93 321 92 314 L88 254 L82 186 L88 152 L83 104 L74 104 L73 156 C71 162 64 162 62 156 L54 96 C52 84 56 76 64 72 L95 60 Z"
+                      strokeLinejoin="round"
+                    />
+                  </g>
+
+                  {/* Interactive Measurement Beacons */}
+                  {BODY_SITES.map((site) => {
+                    const active = activeBodySite === site.key;
+                    return (
+                      <g
+                        key={site.key}
+                        onClick={() => setActiveBodySite(site.key)}
+                        onPointerEnter={() => setActiveBodySite(site.key)}
+                        className="cursor-pointer"
+                      >
+                        {active && (
+                          <circle
+                            cx={site.cx}
+                            cy={site.cy}
+                            r="13"
+                            fill="rgba(32, 196, 120, 0.25)"
+                          />
+                        )}
+                        <circle
+                          cx={site.cx}
+                          cy={site.cy}
+                          r={active ? 6 : 4.5}
+                          fill={active ? '#20C478' : isDark ? '#38BDF8' : '#149660'}
+                          stroke="#FFFFFF"
+                          strokeWidth="2"
+                        />
+                      </g>
+                    );
+                  })}
+                </svg>
+              </ParallaxDepth>
+
+              <p className="relative z-10 text-[11px] font-medium text-[var(--text-secondary)] mt-2 text-center">
+                {latestMeas
+                  ? `Snapshot · ${formatShortDate(latestMeas.date)} (Check-In #${latestMeas.checkInNumber})`
+                  : 'Tap Log Check-In to populate your Body Atlas'}
+              </p>
+            </ParallaxCard>
+          </div>
+
+          {/* Right Callouts */}
+          <div className="md:col-span-4 space-y-2.5 order-3">
+            {BODY_SITES.filter((s) => s.side === 'right').map(renderBodyCallout)}
+          </div>
+        </div>
+
+        {/* Measurement History Ledger */}
+        {sortedMeasurementsAsc.length > 0 && (
+          <div className="border-t border-[var(--glass-border-subtle)] overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="bg-[#14533C]/95 text-white text-xs font-semibold">
-                  <th className="py-2.5 px-3 whitespace-nowrap">Date</th>
-                  <th className="py-2.5 px-3 text-right whitespace-nowrap">#</th>
-                  <th className="py-2.5 px-3 text-right whitespace-nowrap">Weight</th>
-                  <th className="py-2.5 px-3 text-right whitespace-nowrap">Biceps</th>
-                  <th className="py-2.5 px-3 text-right whitespace-nowrap">Chest</th>
-                  <th className="py-2.5 px-3 text-right whitespace-nowrap">Shoulders</th>
-                  <th className="py-2.5 px-3 text-right whitespace-nowrap">Thighs</th>
-                  <th className="py-2.5 px-3 text-right whitespace-nowrap">Calves</th>
-                  <th className="py-2.5 px-3 text-right whitespace-nowrap">Neck</th>
-                  <th className="py-2.5 px-3 text-right whitespace-nowrap">Waist</th>
-                  <th className="py-2.5 px-3 text-right whitespace-nowrap">Waist Δ</th>
-                  <th className="py-2.5 px-3">Notes</th>
-                  <th className="py-2.5 px-3 text-right">Actions</th>
+                <tr className="ios-inset text-[var(--text-secondary)] text-[11px] font-semibold uppercase tracking-[0.05em]">
+                  <th className="py-3 px-4 whitespace-nowrap">Date</th>
+                  <th className="py-3 px-3 text-right">#</th>
+                  <th className="py-3 px-3 text-right">Weight</th>
+                  <th className="py-3 px-3 text-right">Waist</th>
+                  <th className="py-3 px-3 text-right">Waist Δ</th>
+                  <th className="py-3 px-3 text-right">Chest</th>
+                  <th className="py-3 px-3 text-right">Shoulders</th>
+                  <th className="py-3 px-3 text-right">Biceps</th>
+                  <th className="py-3 px-3 text-right">Thighs</th>
+                  <th className="py-3 px-3 text-right">Calves</th>
+                  <th className="py-3 px-3 text-right">Neck</th>
+                  <th className="py-3 px-3">Notes</th>
+                  <th className="py-3 px-4 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#14533C]/8 text-xs font-mono tabular-nums">
+              <tbody className="divide-y divide-[var(--glass-border-subtle)] text-xs sf-rounded">
                 {sortedMeasurementsAsc.map((m) => {
                   const waistDelta =
                     baselineWaist !== null
                       ? Math.round((m.waist - baselineWaist) * 10) / 10
                       : 0;
                   return (
-                    <tr key={m.id} className="hover:bg-white/60 transition-colors">
-                      <td className="py-3 px-3 font-semibold text-[#0E1F18] whitespace-nowrap">
-                        {m.date}
+                    <tr
+                      key={m.id}
+                      className="hover:bg-[var(--bg-inset)] transition-colors text-[var(--text-primary)]"
+                    >
+                      <td className="py-3 px-4 font-semibold whitespace-nowrap">{m.date}</td>
+                      <td className="py-3 px-3 text-right text-[var(--text-secondary)]">
+                        {m.checkInNumber}
                       </td>
-                      <td className="py-3 px-3 text-right">{m.checkInNumber}</td>
-                      <td className="py-3 px-3 text-right">{m.bodyWeight.toFixed(1)} kg</td>
-                      <td className="py-3 px-3 text-right">{m.biceps.toFixed(1)} in</td>
+                      <td className="py-3 px-3 text-right font-semibold">
+                        {m.bodyWeight.toFixed(1)} kg
+                      </td>
+                      <td className="py-3 px-3 text-right font-semibold">
+                        {m.waist.toFixed(1)} in
+                      </td>
+                      <td className="py-3 px-3 text-right text-[var(--text-accent)] font-semibold">
+                        {waistDelta > 0 ? `+${waistDelta.toFixed(1)}` : waistDelta.toFixed(1)} in
+                      </td>
                       <td className="py-3 px-3 text-right">{m.chest.toFixed(1)} in</td>
                       <td className="py-3 px-3 text-right">{m.shoulders.toFixed(1)} in</td>
+                      <td className="py-3 px-3 text-right">{m.biceps.toFixed(1)} in</td>
                       <td className="py-3 px-3 text-right">{m.thighs.toFixed(1)} in</td>
                       <td className="py-3 px-3 text-right">{m.calves.toFixed(1)} in</td>
                       <td className="py-3 px-3 text-right">{m.neck.toFixed(1)} in</td>
-                      <td className="py-3 px-3 text-right font-semibold">{m.waist.toFixed(1)} in</td>
-                      <td className="py-3 px-3 text-right">
-                        {waistDelta > 0 ? `+${waistDelta.toFixed(1)}` : waistDelta.toFixed(1)} in
-                      </td>
-                      <td className="py-3 px-3 font-sans text-[#354E42] max-w-[200px] truncate">
+                      <td className="py-3 px-3 font-sans text-[var(--text-secondary)] max-w-[180px] truncate">
                         {m.notes || '—'}
                       </td>
-                      <td className="py-3 px-3 text-right whitespace-nowrap">
+                      <td className="py-3 px-4 text-right whitespace-nowrap">
                         {confirmDeleteMeas === m.id ? (
                           <span className="inline-flex items-center gap-1.5 font-sans">
                             <button
@@ -845,14 +1104,14 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
                                 await onDeleteMeasurement(m.id);
                                 setConfirmDeleteMeas(null);
                               }}
-                              className="px-2 py-1 rounded-lg bg-rose-600 text-white text-[11px] font-semibold cursor-pointer"
+                              className="px-2.5 py-1 rounded-full bg-rose-600 text-white text-[11px] font-semibold cursor-pointer"
                             >
                               Delete
                             </button>
                             <button
                               type="button"
                               onClick={() => setConfirmDeleteMeas(null)}
-                              className="px-2 py-1 rounded-lg border border-[#C6DBD0] bg-white text-[11px] cursor-pointer"
+                              className="px-2.5 py-1 rounded-full ios-inset text-[11px] cursor-pointer"
                             >
                               Cancel
                             </button>
@@ -863,7 +1122,7 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
                               type="button"
                               onClick={() => openEditMeasurementForm(m)}
                               aria-label={`Edit measurement ${m.date}`}
-                              className="p-1.5 rounded-lg hover:bg-[#E2EFE7] text-[#14533C] cursor-pointer"
+                              className="p-1.5 rounded-full hover:bg-[var(--bg-inset-hover)] text-[var(--text-accent)] cursor-pointer"
                             >
                               <Pencil className="w-3.5 h-3.5" />
                             </button>
@@ -871,7 +1130,7 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
                               type="button"
                               onClick={() => setConfirmDeleteMeas(m.id)}
                               aria-label={`Delete measurement ${m.date}`}
-                              className="p-1.5 rounded-lg hover:bg-rose-50 text-rose-700 cursor-pointer"
+                              className="p-1.5 rounded-full hover:bg-rose-500/15 text-rose-500 cursor-pointer"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
                             </button>
@@ -887,13 +1146,13 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
         )}
 
         {/* Collapsible Measurement Protocol */}
-        <div className="border-t border-[#14533C]/10 bg-white/45">
+        <div className="border-t border-[var(--glass-border-subtle)]">
           <button
             type="button"
             onClick={() => setShowProtocol((v) => !v)}
-            className="w-full px-5 py-3 text-left flex items-center justify-between text-xs font-semibold text-[#14533C] hover:bg-white/60 transition-colors cursor-pointer"
+            className="w-full px-6 py-3.5 text-left flex items-center justify-between text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-inset)] transition-colors cursor-pointer"
           >
-            <span>Bi-Weekly Measurement Protocol & Best Practices</span>
+            <span>Anthropometric Measurement Protocol & Fasted Guidelines</span>
             {showProtocol ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
           </button>
           <AnimatePresence>
@@ -902,20 +1161,17 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
                 initial={{ opacity: 0, y: -4 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -4 }}
-                transition={{ duration: 0.2, ease: EASE_OUT }}
-                className="px-5 pb-4 text-xs text-[#2B4739] space-y-1.5 list-decimal list-inside leading-relaxed"
+                transition={{ duration: 0.2, ease: IOS_EASE }}
+                className="px-6 pb-5 text-xs text-[var(--text-secondary)] space-y-1.5 list-decimal list-inside leading-relaxed"
               >
                 <li>
-                  <strong>Timing:</strong> Take all measurements first thing in the morning upon waking, post-toilet, and fasted before food or water.
+                  <strong className="text-[var(--text-primary)]">Timing:</strong> Measure immediately upon waking, post-void, and fasted before water or breakfast.
                 </li>
                 <li>
-                  <strong>Measuring Tape:</strong> Use a flexible non-stretch tape level and parallel to the floor, pulled snug without compressing soft tissue.
+                  <strong className="text-[var(--text-primary)]">Tension:</strong> Keep a non-stretch tape parallel to the floor—snug against skin without compressing tissue.
                 </li>
                 <li>
-                  <strong>Sites:</strong> Chest (across nipples), Shoulders (widest deltoids), Waist (at navel), Biceps (flexed peak), Thighs (mid-thigh), Calves (widest), Neck (below Adam&apos;s apple).
-                </li>
-                <li>
-                  <strong>Consistency:</strong> Log measurements every 2 weeks on Sunday morning alongside your daily habit check-in.
+                  <strong className="text-[var(--text-primary)]">Landmarks:</strong> Chest (nipple line), Shoulders (peak deltoid width), Waist (navel), Biceps (flexed peak), Thighs (mid-quad), Calves (widest gastrocnemius), Neck (below larynx).
                 </li>
               </motion.ol>
             )}
@@ -923,207 +1179,182 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
         </div>
       </section>
 
-      {/* Full Daily Log History Table */}
-      <section className="liquid-glass rounded-[26px] overflow-hidden">
-        <div className="px-5 py-4 border-b border-[#14533C]/10 flex flex-col md:flex-row md:items-center justify-between gap-3">
+      {/* Spotlight-Style Filterable Daily Log History */}
+      <section className="liquid-glass rounded-[32px] overflow-hidden">
+        <div className="px-6 py-5 border-b border-[var(--glass-border-subtle)] flex flex-col lg:flex-row lg:items-center justify-between gap-3.5">
           <div>
-            <h3 className="text-base font-bold text-[#0E1F18]">Daily Log History</h3>
-            <p className="text-xs text-[#4B665A] mt-0.5 tabular-nums">
+            <h3 className="text-[16px] font-semibold text-[var(--text-primary)]">
+              Check-In Ledger
+            </h3>
+            <p className="text-xs text-[var(--text-secondary)] mt-0.5 sf-rounded">
               Showing {filteredHistory.length} of {dailyLogs.length} entries
             </p>
           </div>
 
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
             <div className="relative">
-              <Search className="w-4 h-4 text-[#5F7A6D] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <Search className="w-3.5 h-3.5 text-[var(--text-tertiary)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="search"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search date or notes..."
-                className="w-full sm:w-52 min-h-[38px] pl-9 pr-3 rounded-xl border border-white/90 bg-white/80 text-xs text-[#0E1F18] placeholder:text-[#789285] shadow-2xs focus:outline-none focus:ring-2 focus:ring-[#14533C]/40"
+                placeholder="Search date or workout..."
+                className="w-full sm:w-56 h-[38px] pl-9 pr-3.5 rounded-full ios-input text-xs placeholder:text-[var(--text-tertiary)]"
               />
             </div>
 
-            <div className="inline-flex items-center gap-1 p-1 rounded-2xl bg-[#DCEBE2]/60 border border-white/75 overflow-x-auto">
-              {(
-                [
+            <div className="overflow-x-auto">
+              <SegmentedGlass
+                options={[
                   { id: 'all', label: 'All' },
                   { id: 'gym', label: 'Gym' },
                   { id: 'cardio', label: 'Cardio' },
                   { id: 'protein100', label: '100g+' },
                   { id: 'impulse', label: 'Impulse' },
-                ] as { id: HistoryFilter; label: string }[]
-              ).map((f) => {
-                const active = historyFilter === f.id;
-                return (
-                  <motion.button
-                    key={f.id}
-                    type="button"
-                    whileTap={{ scale: 0.94 }}
-                    transition={APPLE_SPRING}
-                    onClick={() => setHistoryFilter(f.id)}
-                    className={`relative px-2.5 py-1.5 rounded-xl text-xs font-medium whitespace-nowrap transition-colors cursor-pointer ${
-                      active ? 'text-white font-semibold' : 'text-[#314C3F] hover:text-[#0E1F18]'
-                    }`}
-                  >
-                    {active && (
-                      <motion.span
-                        layoutId="history-filter-pill"
-                        transition={APPLE_SPRING}
-                        aria-hidden="true"
-                        className="absolute inset-0 rounded-xl liquid-btn-primary"
-                      />
-                    )}
-                    <span className="relative z-10">{f.label}</span>
-                  </motion.button>
-                );
-              })}
+                ]}
+                value={historyFilter}
+                onChange={setHistoryFilter}
+                layoutId="ios27-history-filter"
+                ariaLabel="Filter daily logs"
+              />
             </div>
           </div>
         </div>
 
         {filteredHistory.length === 0 ? (
-          <div className="p-8 text-center text-xs text-[#4B665A]">
-            No daily logs match your current filter.
+          <div className="p-9 text-center text-xs text-[var(--text-secondary)]">
+            No daily check-ins match your current Spotlight filter.
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="bg-[#14533C]/95 text-white text-xs font-semibold">
-                  <th className="py-3 px-3 whitespace-nowrap">Date</th>
+                <tr className="ios-inset text-[var(--text-secondary)] text-[11px] font-semibold uppercase tracking-[0.05em]">
+                  <th className="py-3 px-4 whitespace-nowrap">Date</th>
                   <th className="py-3 px-3 whitespace-nowrap">Day</th>
                   <th className="py-3 px-3 text-right whitespace-nowrap">Protein</th>
                   <th className="py-3 px-3 text-center whitespace-nowrap">Gym</th>
                   <th className="py-3 px-3 text-center whitespace-nowrap">Cardio</th>
-                  <th className="py-3 px-3 whitespace-nowrap">Gym Notes</th>
+                  <th className="py-3 px-3 whitespace-nowrap">Workout</th>
                   <th className="py-3 px-3 text-center whitespace-nowrap">Typing</th>
                   <th className="py-3 px-3 text-center whitespace-nowrap">Impulse</th>
                   <th className="py-3 px-3 text-right whitespace-nowrap">Sleep</th>
                   <th className="py-3 px-3 text-right whitespace-nowrap">Weight</th>
-                  <th className="py-3 px-3 whitespace-nowrap">General Notes</th>
-                  <th className="py-3 px-3 text-right whitespace-nowrap">Actions</th>
+                  <th className="py-3 px-3 whitespace-nowrap">Notes</th>
+                  <th className="py-3 px-4 text-right whitespace-nowrap">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#14533C]/8 text-xs">
-                {filteredHistory.map((log) => (
-                  <tr key={log.id} className="hover:bg-white/60 transition-colors">
-                    <td className="py-3 px-3 font-mono font-semibold tabular-nums text-[#0E1F18] whitespace-nowrap">
-                      {log.date}
-                    </td>
-                    <td className="py-3 px-3 text-[#4B665A] whitespace-nowrap">
-                      {getWeekdayShort(log.date)}
-                    </td>
-                    <td className="py-3 px-3 text-right font-mono font-semibold tabular-nums whitespace-nowrap">
-                      <span
-                        className={
-                          log.proteinIntake >= HABIT_TARGETS.proteinDailyGrams
-                            ? 'text-[#14533C]'
-                            : 'text-[#0E1F18]'
-                        }
-                      >
-                        {log.proteinIntake} g
-                      </span>
-                    </td>
-                    <td className="py-3 px-3 text-center whitespace-nowrap">
-                      <span
-                        className={`font-semibold ${
-                          log.gymAttended ? 'text-[#15803D]' : 'text-rose-700'
-                        }`}
-                      >
-                        {log.gymAttended ? 'Yes' : 'No'}
-                      </span>
-                    </td>
-                    <td className="py-3 px-3 text-center whitespace-nowrap">
-                      <span
-                        className={`font-semibold ${
-                          log.cardioCompleted ? 'text-[#15803D]' : 'text-rose-700'
-                        }`}
-                      >
-                        {log.cardioCompleted ? 'Yes' : 'No'}
-                      </span>
-                    </td>
-                    <td
-                      className="py-3 px-3 text-[#324B3F] max-w-[180px] truncate"
-                      title={log.gymNotes}
+              <tbody className="divide-y divide-[var(--glass-border-subtle)] text-xs">
+                {filteredHistory.map((log) => {
+                  const badge = (on: boolean) => (
+                    <span
+                      className={`inline-flex items-center justify-center px-2 py-0.5 rounded-full text-[11px] font-semibold ${
+                        on
+                          ? 'bg-[#20C478]/16 text-[var(--text-accent)]'
+                          : 'ios-inset text-[var(--text-tertiary)]'
+                      }`}
                     >
-                      {log.gymNotes || '—'}
-                    </td>
-                    <td className="py-3 px-3 text-center whitespace-nowrap">
-                      <span
-                        className={`font-semibold ${
-                          log.typingClass ? 'text-[#15803D]' : 'text-rose-700'
-                        }`}
-                      >
-                        {log.typingClass ? 'Yes' : 'No'}
-                      </span>
-                    </td>
-                    <td className="py-3 px-3 text-center whitespace-nowrap">
-                      <span
-                        className={`font-semibold ${
-                          log.impulseControl ? 'text-[#15803D]' : 'text-amber-700'
-                        }`}
-                      >
-                        {log.impulseControl ? 'Yes' : 'No'}
-                      </span>
-                    </td>
-                    <td className="py-3 px-3 text-right font-mono tabular-nums whitespace-nowrap">
-                      {log.sleepHours.toFixed(1)} hrs
-                    </td>
-                    <td className="py-3 px-3 text-right font-mono tabular-nums whitespace-nowrap">
-                      {log.bodyWeight !== null ? `${log.bodyWeight.toFixed(1)} kg` : '—'}
-                    </td>
-                    <td
-                      className="py-3 px-3 text-[#324B3F] max-w-[200px] truncate"
-                      title={log.generalNotes}
+                      {on ? 'Yes' : 'No'}
+                    </span>
+                  );
+
+                  return (
+                    <tr
+                      key={log.id}
+                      className="hover:bg-[var(--bg-inset)] transition-colors text-[var(--text-primary)]"
                     >
-                      {log.generalNotes || '—'}
-                    </td>
-                    <td className="py-3 px-3 text-right whitespace-nowrap">
-                      {confirmDeleteLog === log.id ? (
-                        <span className="inline-flex items-center gap-1.5">
-                          <button
-                            type="button"
-                            onClick={async () => {
-                              await onDeleteDailyLog(log.id);
-                              setConfirmDeleteLog(null);
-                            }}
-                            className="px-2 py-1 rounded-lg bg-rose-600 text-white text-[11px] font-semibold cursor-pointer"
-                          >
-                            Delete
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setConfirmDeleteLog(null)}
-                            className="px-2 py-1 rounded-lg border border-[#C6DBD0] bg-white text-[11px] cursor-pointer"
-                          >
-                            Cancel
-                          </button>
+                      <td className="py-3 px-4 sf-rounded font-semibold whitespace-nowrap">
+                        {log.date}
+                      </td>
+                      <td className="py-3 px-3 text-[var(--text-secondary)] whitespace-nowrap">
+                        {getWeekdayShort(log.date)}
+                      </td>
+                      <td className="py-3 px-3 text-right sf-rounded font-bold whitespace-nowrap">
+                        <span
+                          className={
+                            log.proteinIntake >= HABIT_TARGETS.proteinDailyGrams
+                              ? 'text-[var(--text-accent)]'
+                              : ''
+                          }
+                        >
+                          {log.proteinIntake} g
                         </span>
-                      ) : (
-                        <span className="inline-flex items-center gap-1">
-                          <button
-                            type="button"
-                            onClick={() => onEditDailyLog(log.date)}
-                            aria-label={`Edit log for ${log.date}`}
-                            className="p-1.5 rounded-lg hover:bg-[#E2EFE7] text-[#14533C] cursor-pointer"
-                          >
-                            <Pencil className="w-3.5 h-3.5" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setConfirmDeleteLog(log.id)}
-                            aria-label={`Delete log for ${log.date}`}
-                            className="p-1.5 rounded-lg hover:bg-rose-50 text-rose-700 cursor-pointer"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
-                        </span>
-                      )}
-                    </td>
-                  </tr>
-                ))}
+                      </td>
+                      <td className="py-3 px-3 text-center whitespace-nowrap">
+                        {badge(log.gymAttended)}
+                      </td>
+                      <td className="py-3 px-3 text-center whitespace-nowrap">
+                        {badge(log.cardioCompleted)}
+                      </td>
+                      <td
+                        className="py-3 px-3 text-[var(--text-secondary)] max-w-[170px] truncate"
+                        title={log.gymNotes}
+                      >
+                        {log.gymNotes || '—'}
+                      </td>
+                      <td className="py-3 px-3 text-center whitespace-nowrap">
+                        {badge(log.typingClass)}
+                      </td>
+                      <td className="py-3 px-3 text-center whitespace-nowrap">
+                        {badge(log.impulseControl)}
+                      </td>
+                      <td className="py-3 px-3 text-right sf-rounded whitespace-nowrap">
+                        {log.sleepHours.toFixed(1)} hr
+                      </td>
+                      <td className="py-3 px-3 text-right sf-rounded whitespace-nowrap">
+                        {log.bodyWeight !== null ? `${log.bodyWeight.toFixed(1)} kg` : '—'}
+                      </td>
+                      <td
+                        className="py-3 px-3 text-[var(--text-secondary)] max-w-[190px] truncate"
+                        title={log.generalNotes}
+                      >
+                        {log.generalNotes || '—'}
+                      </td>
+                      <td className="py-3 px-4 text-right whitespace-nowrap">
+                        {confirmDeleteLog === log.id ? (
+                          <span className="inline-flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                await onDeleteDailyLog(log.id);
+                                setConfirmDeleteLog(null);
+                              }}
+                              className="px-2.5 py-1 rounded-full bg-rose-600 text-white text-[11px] font-semibold cursor-pointer"
+                            >
+                              Delete
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setConfirmDeleteLog(null)}
+                              className="px-2.5 py-1 rounded-full ios-inset text-[11px] cursor-pointer"
+                            >
+                              Cancel
+                            </button>
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1">
+                            <button
+                              type="button"
+                              onClick={() => onEditDailyLog(log.date)}
+                              aria-label={`Edit log for ${log.date}`}
+                              className="p-1.5 rounded-full hover:bg-[var(--bg-inset-hover)] text-[var(--text-accent)] cursor-pointer"
+                            >
+                              <Pencil className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setConfirmDeleteLog(log.id)}
+                              aria-label={`Delete log for ${log.date}`}
+                              className="p-1.5 rounded-full hover:bg-rose-500/15 text-rose-500 cursor-pointer"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </span>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
