@@ -1,10 +1,126 @@
 @import "tailwindcss";
 
+/* ============================================================================
+ * Authentic Apple San Francisco Typefaces (Self-Hosted for Windows/Linux/Android
+ * + instant `local()` resolution on macOS/iOS)
+ * ============================================================================ */
+
+/* SF Pro Display (Optical Display >= 20pt: Large Titles, Headings) */
+@font-face {
+  font-family: "SF Pro Display";
+  src: local("SF Pro Display Regular"), local("SFProDisplay-Regular"),
+    url("/fonts/sf-pro-display-regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "SF Pro Display";
+  src: local("SF Pro Display Medium"), local("SFProDisplay-Medium"),
+    url("/fonts/sf-pro-display-medium.woff2") format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "SF Pro Display";
+  src: local("SF Pro Display Semibold"), local("SFProDisplay-Semibold"),
+    url("/fonts/sf-pro-display-semibold.woff2") format("woff2");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "SF Pro Display";
+  src: local("SF Pro Display Bold"), local("SFProDisplay-Bold"),
+    url("/fonts/sf-pro-display-bold.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* SF Pro Text (Optical Body & UI Controls < 20pt) */
+@font-face {
+  font-family: "SF Pro Text";
+  src: local("SF Pro Text Regular"), local("SFProText-Regular"),
+    url("/fonts/sf-pro-text-regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "SF Pro Text";
+  src: local("SF Pro Text Medium"), local("SFProText-Medium"),
+    url("/fonts/sf-pro-text-medium.woff2") format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "SF Pro Text";
+  src: local("SF Pro Text Semibold"), local("SFProText-Semibold"),
+    url("/fonts/sf-pro-text-semibold.woff2") format("woff2");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "SF Pro Text";
+  src: local("SF Pro Text Bold"), local("SFProText-Bold"),
+    url("/fonts/sf-pro-text-bold.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* SF Pro Rounded (Apple Health, Fitness Rings, Metrics & Tabular Figures) */
+@font-face {
+  font-family: "SF Pro Rounded";
+  src: local("SF Pro Rounded Regular"), local("SFProRounded-Regular"),
+    url("/fonts/sf-pro-rounded-regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "SF Pro Rounded";
+  src: local("SF Pro Rounded Medium"), local("SFProRounded-Medium"),
+    url("/fonts/sf-pro-rounded-medium.woff2") format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "SF Pro Rounded";
+  src: local("SF Pro Rounded Semibold"), local("SFProRounded-Semibold"),
+    url("/fonts/sf-pro-rounded-semibold.woff2") format("woff2");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "SF Pro Rounded";
+  src: local("SF Pro Rounded Bold"), local("SFProRounded-Bold"),
+    url("/fonts/sf-pro-rounded-bold.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
 @theme {
-  --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro", "Helvetica Neue", system-ui, sans-serif;
-  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro", "Helvetica Neue", system-ui, sans-serif;
-  --font-rounded: ui-rounded, "SF Pro Rounded", -apple-system, BlinkMacSystemFont, "SF Pro Display", system-ui, sans-serif;
-  --font-mono: ui-rounded, "SF Pro Rounded", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  --font-display: "SF Pro Display", -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
+  --font-sans: "SF Pro Text", "SF Pro Display", -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
+  --font-rounded: "SF Pro Rounded", ui-rounded, "SF Pro Display", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: "SF Pro Rounded", ui-rounded, "SF Pro Text", -apple-system, BlinkMacSystemFont, sans-serif;
 }
 
 @property --siri-angle {
@@ -110,9 +226,23 @@
   }
 
   body {
+    font-family: var(--font-sans);
     background-color: var(--bg-canvas);
     color: var(--text-primary);
     transition: background-color 0.35s cubic-bezier(0.16, 1, 0.3, 1), color 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  button,
+  input,
+  select,
+  textarea {
+    font-family: inherit;
+    letter-spacing: inherit;
+  }
+
+  .recharts-text,
+  .recharts-cartesian-axis-tick-value {
+    font-family: var(--font-rounded);
   }
 
   h1, h2, h3, h4 {
