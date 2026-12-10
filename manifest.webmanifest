@@ -1,0 +1,25 @@
+{
+  "name": "Personal Tracker",
+  "short_name": "Personal Tracker",
+  "description": "Apple iOS 27 Liquid Glass Daily Habit & Fitness Tracker with Guest Mode, SF Pro typography, and Body Atlas.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#050A0E",
+  "theme_color": "#050A0E",
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
